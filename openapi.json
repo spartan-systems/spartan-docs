@@ -1230,7 +1230,7 @@
         "properties": {
           "level": {
             "type": "string",
-            "description": "`no_awards` (0 awardees), `sole_source` (1), `low` (2–3), `moderate` (4–10) or `high` (11+).",
+            "description": "`no_awards` (0 awardees), `sole_source` (1), `low` (2–3), `moderate` (4–10) or `high` (11+). `sole_source` means one past winner: one company has won the item. It does not mean the government can buy from only one company.",
             "nullable": true
           },
           "awardeeCount": {
@@ -1321,6 +1321,7 @@
         "properties": {
           "solicitationNumber": {
             "type": "string",
+            "description": "Null when neither DLA's report nor DIBBS gives one.",
             "nullable": true
           },
           "nsn": {
