@@ -26,7 +26,8 @@ spec["servers"] = [{"url": PUBLIC_API, "description": "Production"}]
 spec["info"]["description"] = (ROOT / "guide.md").read_text().replace("{{API_URL}}", PUBLIC_API)
 spec["tags"] = [
     {"name": "Search", "description": "Find NSNs by name, number, part number, FSC or manufacturer."},
-    {"name": "NSNs", "description": "One item's full record and its DLA award history."},
+    {"name": "NSNs", "description": "One item's full record and its DLA award history, or up to 25 items in one call."},
+    {"name": "Pricing and demand", "description": "An item's price history, demand forecast and bid price recommendation."},
     {"name": "Solicitations", "description": "Open DIBBS RFQs and solicitations DLA got no bids on."},
     {"name": "Companies", "description": "CAGE code lookups."},
 ]
@@ -41,6 +42,9 @@ for ops in spec["paths"].values():
             # ASP.NET also lists text/plain and text/json; the API answers JSON.
             if "application/json" in response.get("content", {}):
                 response["content"] = {"application/json": response["content"]["application/json"]}
+        body = op.get("requestBody", {}).get("content", {})
+        if "application/json" in body:
+            op["requestBody"]["content"] = {"application/json": body["application/json"]}
         example = ROOT / "examples" / f"{op.get('operationId')}.json"
         if example.exists():
             media = op.get("responses", {}).get("200", {}).get("content", {}).get("application/json")

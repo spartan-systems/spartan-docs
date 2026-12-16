@@ -1,0 +1,302 @@
+{
+  "results": [
+    {
+      "query": {
+        "nsn": "5310-00-088-5315",
+        "partNumber": null,
+        "cage": null
+      },
+      "status": "found",
+      "message": null,
+      "matches": [
+        {
+          "nsn": "5310000885315",
+          "niin": "000885315",
+          "fsc": "5310",
+          "itemName": "WASHER,SPRING TENSION",
+          "inc": 15938,
+          "endItemName": null,
+          "inFlis": true,
+          "cancelledNiins": [
+            "005755298",
+            "006603069"
+          ],
+          "codes": {
+            "sourceOfSupply": "SMS",
+            "criticalityCode": "X",
+            "demilCode": "A",
+            "demilIntegrityCode": "1.0",
+            "pmic": "U",
+            "hmic": "N",
+            "esdCode": null,
+            "iuidIndicator": null,
+            "fiig": "A022B0",
+            "scheduleB": "7318210000",
+            "niinAssignedDate": "1963-01-01"
+          },
+          "partNumbers": [
+            {
+              "partNumber": "A-7661-45",
+              "cageCode": "38151",
+              "companyName": "MARATHON ELECTRIC, LLC",
+              "cageStatus": "H",
+              "rncc": "5",
+              "rnvc": 9,
+              "dac": "A"
+            },
+            {
+              "partNumber": "90",
+              "cageCode": "70472",
+              "companyName": "BARNES GROUP INC",
+              "cageStatus": "A",
+              "rncc": "3",
+              "rnvc": 2,
+              "dac": "X"
+            }
+          ],
+          "approvedSources": [
+            {
+              "cageCode": "04927",
+              "name": "AUTOMATION INDUSTRIES INC FLEXIBLE TUBING DIV",
+              "status": "H",
+              "acquisitionMethod": null,
+              "unitPrice": null,
+              "city": "LA MIRADA",
+              "state": "CA"
+            },
+            {
+              "cageCode": "70472",
+              "name": "BARNES GROUP INC",
+              "status": "A",
+              "acquisitionMethod": null,
+              "unitPrice": null,
+              "city": "BRISTOL",
+              "state": "CT"
+            }
+          ],
+          "competition": {
+            "level": "moderate",
+            "awardeeCount": 5,
+            "awardeesLast5Years": 3,
+            "approvedSourceCount": 8
+          },
+          "management": [
+            {
+              "effectiveDate": "2026-10-01",
+              "moe": "DF",
+              "sourceOfSupply": "SMS",
+              "unitOfIssue": "EA",
+              "unitPrice": 17.66,
+              "aac": "Z",
+              "qup": "1",
+              "ciic": "U",
+              "shelfLifeCode": "0",
+              "repairabilityCode": "N"
+            },
+            {
+              "effectiveDate": "2026-10-01",
+              "moe": "DN",
+              "sourceOfSupply": "SMS",
+              "unitOfIssue": "EA",
+              "unitPrice": 17.66,
+              "aac": "Z",
+              "qup": "1",
+              "ciic": "U",
+              "shelfLifeCode": "0",
+              "repairabilityCode": null
+            }
+          ],
+          "stock": {
+            "onHand": 82,
+            "backordered": 0,
+            "dueIn": 8,
+            "reorderPoint": 7.1,
+            "requisitioningObjective": 0,
+            "status": "surplus",
+            "unitOfIssue": null,
+            "asOf": "2026-10-31"
+          },
+          "leadTime": null,
+          "specialHandling": [],
+          "weaponSystems": [
+            {
+              "code": "26F",
+              "name": "AIRCRAFT, F-16",
+              "service": null,
+              "essentialityCode": null,
+              "quantityPerEndItem": null
+            },
+            {
+              "code": "43N",
+              "name": "AIRCRAFT, HORNET F/A-18",
+              "service": null,
+              "essentialityCode": null,
+              "quantityPerEndItem": null
+            }
+          ]
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "query": {
+        "nsn": null,
+        "partNumber": "W3519-038",
+        "cage": "92830"
+      },
+      "status": "found",
+      "message": null,
+      "matches": [
+        {
+          "nsn": "5310000885315",
+          "niin": "000885315",
+          "fsc": "5310",
+          "itemName": "WASHER,SPRING TENSION",
+          "inc": 15938,
+          "endItemName": null,
+          "inFlis": true,
+          "cancelledNiins": [
+            "005755298",
+            "006603069"
+          ],
+          "codes": {
+            "sourceOfSupply": "SMS",
+            "criticalityCode": "X",
+            "demilCode": "A",
+            "demilIntegrityCode": "1.0",
+            "pmic": "U",
+            "hmic": "N",
+            "esdCode": null,
+            "iuidIndicator": null,
+            "fiig": "A022B0",
+            "scheduleB": "7318210000",
+            "niinAssignedDate": "1963-01-01"
+          },
+          "partNumbers": [
+            {
+              "partNumber": "A-7661-45",
+              "cageCode": "38151",
+              "companyName": "MARATHON ELECTRIC, LLC",
+              "cageStatus": "H",
+              "rncc": "5",
+              "rnvc": 9,
+              "dac": "A"
+            },
+            {
+              "partNumber": "90",
+              "cageCode": "70472",
+              "companyName": "BARNES GROUP INC",
+              "cageStatus": "A",
+              "rncc": "3",
+              "rnvc": 2,
+              "dac": "X"
+            }
+          ],
+          "approvedSources": [
+            {
+              "cageCode": "04927",
+              "name": "AUTOMATION INDUSTRIES INC FLEXIBLE TUBING DIV",
+              "status": "H",
+              "acquisitionMethod": null,
+              "unitPrice": null,
+              "city": "LA MIRADA",
+              "state": "CA"
+            },
+            {
+              "cageCode": "70472",
+              "name": "BARNES GROUP INC",
+              "status": "A",
+              "acquisitionMethod": null,
+              "unitPrice": null,
+              "city": "BRISTOL",
+              "state": "CT"
+            }
+          ],
+          "competition": {
+            "level": "moderate",
+            "awardeeCount": 5,
+            "awardeesLast5Years": 3,
+            "approvedSourceCount": 8
+          },
+          "management": [
+            {
+              "effectiveDate": "2026-10-01",
+              "moe": "DF",
+              "sourceOfSupply": "SMS",
+              "unitOfIssue": "EA",
+              "unitPrice": 17.66,
+              "aac": "Z",
+              "qup": "1",
+              "ciic": "U",
+              "shelfLifeCode": "0",
+              "repairabilityCode": "N"
+            },
+            {
+              "effectiveDate": "2026-10-01",
+              "moe": "DN",
+              "sourceOfSupply": "SMS",
+              "unitOfIssue": "EA",
+              "unitPrice": 17.66,
+              "aac": "Z",
+              "qup": "1",
+              "ciic": "U",
+              "shelfLifeCode": "0",
+              "repairabilityCode": null
+            }
+          ],
+          "stock": {
+            "onHand": 82,
+            "backordered": 0,
+            "dueIn": 8,
+            "reorderPoint": 7.1,
+            "requisitioningObjective": 0,
+            "status": "surplus",
+            "unitOfIssue": null,
+            "asOf": "2026-10-31"
+          },
+          "leadTime": null,
+          "specialHandling": [],
+          "weaponSystems": [
+            {
+              "code": "26F",
+              "name": "AIRCRAFT, F-16",
+              "service": null,
+              "essentialityCode": null,
+              "quantityPerEndItem": null
+            },
+            {
+              "code": "43N",
+              "name": "AIRCRAFT, HORNET F/A-18",
+              "service": null,
+              "essentialityCode": null,
+              "quantityPerEndItem": null
+            }
+          ]
+        }
+      ],
+      "matchCount": 1
+    },
+    {
+      "query": {
+        "nsn": "999999999",
+        "partNumber": null,
+        "cage": null
+      },
+      "status": "not_found",
+      "message": null,
+      "matches": [],
+      "matchCount": 0
+    },
+    {
+      "query": {
+        "nsn": "000885315",
+        "partNumber": "90",
+        "cage": null
+      },
+      "status": "invalid",
+      "message": "Send nsn or partNumber, not both.",
+      "matches": [],
+      "matchCount": 0
+    }
+  ]
+}

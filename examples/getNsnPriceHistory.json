@@ -1,0 +1,62 @@
+{
+  "niin": "012020004",
+  "awardCount": 97,
+  "firstAwardDate": "2002-06-14",
+  "lastAwardDate": "2026-10-23",
+  "granularity": "quarter",
+  "points": [
+    {
+      "period": "2026-Q2",
+      "start": "2026-04-01",
+      "unitPrice": 3562,
+      "minPrice": 3562.0,
+      "maxPrice": 3562.0,
+      "awardCount": 1,
+      "cageCode": null,
+      "contractNumber": null,
+      "quantity": null
+    },
+    {
+      "period": "2026-Q3",
+      "start": "2026-07-01",
+      "unitPrice": 3562,
+      "minPrice": 3562.0,
+      "maxPrice": 3562.0,
+      "awardCount": 1,
+      "cageCode": null,
+      "contractNumber": null,
+      "quantity": null
+    },
+    {
+      "period": "2026-Q4",
+      "start": "2026-10-01",
+      "unitPrice": 3606,
+      "minPrice": 3606.0,
+      "maxPrice": 3606.0,
+      "awardCount": 1,
+      "cageCode": null,
+      "contractNumber": null,
+      "quantity": null
+    }
+  ],
+  "vendors": [
+    {
+      "cageCode": "82366",
+      "awardCount": 1,
+      "averagePrice": 830.98,
+      "lastPrice": 830.98,
+      "totalQuantity": 12,
+      "firstAwardDate": "2002-06-14",
+      "lastAwardDate": "2002-06-14"
+    },
+    {
+      "cageCode": "0XDR8",
+      "awardCount": 18,
+      "averagePrice": 1016.5539,
+      "lastPrice": 1335.17,
+      "totalQuantity": 183,
+      "firstAwardDate": "2002-06-17",
+      "lastAwardDate": "2006-09-25"
+    }
+  ]
+}

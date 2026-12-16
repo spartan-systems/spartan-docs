@@ -1,4 +1,4 @@
-The Spartan API serves the same DLA procurement data as the Spartan app: NSNs and their part numbers, DLA award history, open DIBBS solicitations, no-bid solicitations and CAGE companies. It is a read-only JSON API over HTTPS.
+The Spartan API serves the same DLA procurement data as the Spartan app: NSNs and their part numbers, DLA award and price history, demand forecasts, bid price recommendations, open DIBBS solicitations, no-bid solicitations and CAGE companies. It is a read-only JSON API over HTTPS.
 
 ## Getting started
 
@@ -11,7 +11,7 @@ curl -H "X-Api-Key: sk_live_..." \
   "{{API_URL}}/api/v1/search?q=o%20ring&pageSize=5"
 ```
 
-Every endpoint is a `GET` and returns JSON with camelCase field names. Dates are ISO 8601 (`2026-05-14`), and fields DLA leaves blank are `null`.
+Every endpoint is a `GET` except the batch lookup (`POST /api/v1/nsn/batch`), and all of them return JSON with camelCase field names. Dates are ISO 8601 (`2026-05-14`), and fields DLA leaves blank are `null`.
 
 ## Authentication
 
@@ -28,7 +28,7 @@ Limits are per company. All of your company's keys share them.
 | Requests per minute | 60 |
 | Units per calendar month (UTC) | 10,000 |
 
-Each request costs 1 unit. Every request the API answers counts, including ones that return `400` or `404`. Refused requests (`401`, `403`, `429`, `503`) don't. Units a key used still count after you revoke it. Need higher limits? Contact us.
+Each request costs 1 unit, except a batch lookup, which costs 1 unit per item it sends, whatever each item's status. Every request the API answers counts, including ones that return `400` or `404`. Refused requests (`401`, `403`, `429`, `503`) don't, so a batch your month's remaining units can't cover costs nothing. A batch counts as one request toward the per-minute limit. Units a key used still count after you revoke it. Need higher limits? Contact us.
 
 A company can have 10 active keys. Revoked keys don't count toward them.
 
@@ -62,6 +62,18 @@ List endpoints take `page` (from 1) and `pageSize`, and return one page with `to
 
 An NSN's record (`GET /api/v1/nsn/{niin}`) doesn't include its awards or solicitations: page through awards with `GET /api/v1/nsn/{niin}/awards`, and find solicitations with `GET /api/v1/solicitations?nsn=` and its 13-digit NSN.
 
+## Batch lookups
+
+`POST /api/v1/nsn/batch` looks up 1 to 25 items in one call. Each item has either an `nsn` (an NSN or NIIN) or a `partNumber`, optionally with the `cage` that makes it. Part numbers match on their letters and digits, so `MS 29513-2` finds `MS29513-2`.
+
+```bash
+curl -X POST -H "X-Api-Key: sk_live_..." -H "Content-Type: application/json" \
+  -d '{"items": [{"nsn": "5310-00-088-5315"}, {"partNumber": "W3519-038", "cage": "92830"}]}' \
+  "{{API_URL}}/api/v1/nsn/batch"
+```
+
+The response has one result per item, in the order sent. Each result echoes the item as `query` and has a `status`: `found`, `not_found`, or `invalid` with a `message` saying why. Its `matches` are NSN records in the same shape as `GET /api/v1/nsn/{niin}`. A part number returns at most 10 matches, and `matchCount` says how many NSNs it matched in all.
+
 ## Identifiers
 
 - **NIIN**: 9 digits, e.g. `012345678`. **NSN**: 13 digits, the 4-digit FSC followed by the NIIN, e.g. `5330-01-234-5678`. Endpoints take either, with or without dashes, and return them without dashes. The one exception is the `nsn` filter on `GET /api/v1/solicitations`, which needs the full 13-digit NSN.
@@ -74,6 +86,7 @@ An NSN's record (`GET /api/v1/nsn/{niin}`) doesn't include its awards or solicit
 | DIBBS solicitations | Every 4 hours |
 | No-bid solicitations | Daily, 06:00 Pacific |
 | Awards, stock, forecasts and other DLA FOIA files | Nightly, as DLA publishes them. DLA's award files run months behind, so the last year of awards is still filling in. |
+| DIBBS awards, which bid recommendations count beside DLA's files | Nightly |
 | Search results | Rebuilt nightly |
 
 ## Versioning
