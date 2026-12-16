@@ -19,6 +19,8 @@ Every request needs your key in the `X-Api-Key` header. Keep it server-side: any
 
 A key works only while your company's subscription is active.
 
+The MCP server below also takes the key as `Authorization: Bearer`. The `/api/v1` endpoints take only `X-Api-Key`.
+
 ## Use it from an AI assistant (MCP)
 
 The API is also an [MCP](https://modelcontextprotocol.io) server, so an AI assistant such as Claude, Cursor or GitHub Copilot can look up NSNs, awards and solicitations for you while you work. It takes the same API key.
@@ -53,7 +55,7 @@ Open **Settings → Connectors** and add a custom connector. Enter the server UR
 
 ### Cursor
 
-In `~/.cursor/mcp.json` for every project, or `.cursor/mcp.json` in one:
+In `~/.cursor/mcp.json`, which keeps the key out of your projects. A project's `.cursor/mcp.json` works too, but don't commit it with the key in it.
 
 ```json
 {
@@ -81,7 +83,7 @@ Use the same `.mcp.json` as for Claude Code above, in the workspace root, or put
 | `list_no_bid_solicitations` | Solicitations DLA received no bids on |
 | `get_company` | The company behind a CAGE code |
 
-Each tool runs one of the endpoints in this reference and only reads. A tool call costs 1 unit, like the request it stands for, and counts against the same per-minute and monthly limits. Connecting and listing the tools cost no units, but every request to the server, tool call or not, also counts toward a separate per-minute limit of the same size, answered with `429` and `Retry-After` when spent. Results are trimmed for an assistant: pages of at most 25 rows (50 awards), and the long lists in an NSN's record are cut to 10 with the full count. When a limit is spent, the tool answers with an error that says when to try again.
+Each tool runs one of the endpoints in this reference and only reads. A tool call costs 1 unit, like the request it stands for, and counts against the same per-minute and monthly limits. Connecting and listing the tools cost no units, but every request to the server, tool call or not, also counts toward a separate per-minute limit of the same size, answered with `429` and `Retry-After` when spent. Results are trimmed for an assistant: pages of at most 25 rows (50 awards), and the long lists in an NSN's record are cut to 10 (DLA management records to 3), each with the full count. When a limit is spent, the tool answers with an error that says when to try again.
 
 A missing or invalid key gets `401`, and a key without an active subscription `403`, as on the rest of the API. Most assistants then show the server as failed or needing sign-in.
 
@@ -116,7 +118,7 @@ Key, subscription and limit errors (`401`, `403`, `429`, `503`) and the API's ow
 | Status | Meaning |
 |---|---|
 | `400` | A parameter is missing or malformed. |
-| `401` | The `X-Api-Key` header is missing, or the key is invalid or revoked. |
+| `401` | The key is missing, invalid or revoked. |
 | `403` | The key's company has no active subscription (`"code": "subscription_required"`). |
 | `404` | Nothing matches, e.g. an unknown NIIN or CAGE code. |
 | `429` | Rate limit or monthly quota spent. See the headers above. |
