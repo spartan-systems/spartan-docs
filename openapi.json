@@ -2,7 +2,7 @@
   "openapi": "3.0.1",
   "info": {
     "title": "Spartan API",
-    "description": "The Spartan API serves the same DLA procurement data as the Spartan app: NSNs and their part numbers, DLA award and price history, demand forecasts, bid price recommendations, open DIBBS solicitations, no-bid solicitations and CAGE companies. It is a read-only JSON API over HTTPS.\n\n## Getting started\n\n1. **Get an API key.** Sign in to [Spartan](https://data.spartansystems.us), open **Settings → API Keys** and create a key. Keys are available on paid plans. The key is shown once, so copy it somewhere safe.\n2. **Send it in the `X-Api-Key` header** on every request.\n3. **Make a call:**\n\n```bash\ncurl -H \"X-Api-Key: sk_live_...\" \\\n  \"https://api.spartansystems.us/api/v1/search?q=o%20ring&pageSize=5\"\n```\n\nEvery endpoint is a `GET` except the batch lookup (`POST /api/v1/nsn/batch`), and all of them return JSON with camelCase field names. Dates are ISO 8601 (`2026-05-14`), and fields DLA leaves blank are `null`.\n\n## Authentication\n\nEvery request needs your key in the `X-Api-Key` header. Keep it server-side: anyone holding it can spend your quota. If a key leaks, revoke or regenerate it under **Settings → API Keys**; the old key stops working at once.\n\nA key works only while your company's subscription is active.\n\n## Rate limits and quota\n\nLimits are per company. All of your company's keys share them.\n\n| Limit | Default |\n|---|---|\n| Requests per minute | 60 |\n| Units per calendar month (UTC) | 10,000 |\n\nEach request costs 1 unit, except a batch lookup, which costs 1 unit per item it sends, whatever each item's status. Every request the API answers counts, including ones that return `400` or `404`. Refused requests (`401`, `403`, `429`, `503`) don't, so a batch your month's remaining units can't cover costs nothing. A batch counts as one request toward the per-minute limit. Units a key used still count after you revoke it. Need higher limits? Contact us.\n\nA company can have 10 active keys. Revoked keys don't count toward them.\n\nResponses to accepted requests carry your company's remaining allowance (the `X-RateLimit-*` headers only when it has a per-minute limit, the `X-Usage-*` headers only when it has a monthly quota):\n\n| Header | Meaning |\n|---|---|\n| `X-RateLimit-Limit` / `X-RateLimit-Remaining` | Requests allowed this minute, and how many are left |\n| `X-RateLimit-Reset` | When the minute window resets (Unix seconds) |\n| `X-Usage-Limit` / `X-Usage-Remaining` | Units allowed this month, and how many are left |\n| `X-Usage-Reset` | When the month resets (Unix seconds) |\n\nOver either limit you get `429 Too Many Requests`. A per-minute `429` also has a `Retry-After` header in seconds.\n\n## Errors\n\nKey, subscription and limit errors (`401`, `403`, `429`, `503`) and the API's own parameter checks (`400`, e.g. an unknown set-aside code) return `{\"message\": \"...\"}`, with a `code` on some. A parameter of the wrong type (`page=abc`) and a `404` return a standard [problem details](https://www.rfc-editor.org/rfc/rfc9457) body (`title`, `status`, and for invalid parameters `errors`, keyed by parameter). Branch on the status code, not the body.\n\n| Status | Meaning |\n|---|---|\n| `400` | A parameter is missing or malformed. |\n| `401` | The `X-Api-Key` header is missing, or the key is invalid or revoked. |\n| `403` | The key's company has no active subscription (`\"code\": \"subscription_required\"`). |\n| `404` | Nothing matches, e.g. an unknown NIIN or CAGE code. |\n| `429` | Rate limit or monthly quota spent. See the headers above. |\n| `503` | We couldn't confirm your subscription just then. Retry after a moment. |\n\n## Paging\n\nList endpoints take `page` (from 1) and `pageSize`, and return one page with `totalCount`, `page` and `pageSize`. The rows are in `items`, except search, which calls them `results`. A page past the end comes back empty, so you can page until a response has no rows.\n\nAn NSN's record (`GET /api/v1/nsn/{niin}`) doesn't include its awards or solicitations: page through awards with `GET /api/v1/nsn/{niin}/awards`, and find solicitations with `GET /api/v1/solicitations?nsn=` and its 13-digit NSN.\n\n## Batch lookups\n\n`POST /api/v1/nsn/batch` looks up 1 to 25 items in one call. Each item has either an `nsn` (an NSN or NIIN) or a `partNumber`, optionally with the `cage` that makes it. Part numbers match on their letters and digits, so `MS 29513-2` finds `MS29513-2`.\n\n```bash\ncurl -X POST -H \"X-Api-Key: sk_live_...\" -H \"Content-Type: application/json\" \\\n  -d '{\"items\": [{\"nsn\": \"5310-00-088-5315\"}, {\"partNumber\": \"W3519-038\", \"cage\": \"92830\"}]}' \\\n  \"https://api.spartansystems.us/api/v1/nsn/batch\"\n```\n\nThe response has one result per item, in the order sent. Each result echoes the item as `query` and has a `status`: `found`, `not_found`, or `invalid` with a `message` saying why. Its `matches` are NSN records in the same shape as `GET /api/v1/nsn/{niin}`. A part number returns at most 10 matches, and `matchCount` says how many NSNs it matched in all. A batch returns at most 50 NSN records in all, keeping one for each item, so a part number late in a large batch can get fewer matches, with a `message` saying so; send it on its own for the rest.\n\n## Identifiers\n\n- **NIIN**: 9 digits, e.g. `012345678`. **NSN**: 13 digits, the 4-digit FSC followed by the NIIN, e.g. `5330-01-234-5678`. Endpoints take either, with or without dashes, and return them without dashes. The one exception is the `nsn` filter on `GET /api/v1/solicitations`, which needs the full 13-digit NSN.\n- **CAGE code**: 5 characters, e.g. `1CAY9`.\n\n## How fresh the data is\n\n| Data | Updated |\n|---|---|\n| DIBBS solicitations | Every 4 hours |\n| No-bid solicitations | Daily, 06:00 Pacific |\n| Awards, stock, forecasts and other DLA FOIA files | Nightly, as DLA publishes them. DLA's award files run months behind, so the last year of awards is still filling in. |\n| DIBBS awards, which bid recommendations count beside DLA's files | Nightly |\n| Search results | Rebuilt nightly |\n\n## Versioning\n\nEverything here is under `/api/v1`. Within v1 we only add things: new endpoints, new optional parameters and new response fields. Write your client to ignore fields it doesn't know. Removing or renaming a field, or changing what one means, would come as `/api/v2`, with v1 kept running while you move over.\n\nOne exception, on 2026-10-19 before any customer had used v1: every endpoint moved to the response shapes documented here (awards became paged; the NSN record, solicitations, no-bid solicitations and companies got their own trimmed models with ISO dates).\n",
+    "description": "The Spartan API serves the same DLA procurement data as the Spartan app: NSNs and their part numbers, DLA award and price history, demand forecasts, bid price recommendations, open DIBBS solicitations, no-bid solicitations and CAGE companies. It is a read-only JSON API over HTTPS.\n\n## Getting started\n\n1. **Get an API key.** Sign in to [Spartan](https://data.spartansystems.us), open **Settings → API Keys** and create a key. Keys are available on paid plans. The key is shown once, so copy it somewhere safe.\n2. **Send it in the `X-Api-Key` header** on every request.\n3. **Make a call:**\n\n```bash\ncurl -H \"X-Api-Key: sk_live_...\" \\\n  \"https://api.spartansystems.us/api/v1/search?q=o%20ring&pageSize=5\"\n```\n\nEvery endpoint is a `GET` except the batch lookup (`POST /api/v1/nsn/batch`), and all of them return JSON with camelCase field names. Dates are ISO 8601 (`2026-05-14`), and fields DLA leaves blank are `null`.\n\n## Authentication\n\nEvery request needs your key in the `X-Api-Key` header. Keep it server-side: anyone holding it can spend your quota. If a key leaks, revoke or regenerate it under **Settings → API Keys**; the old key stops working at once.\n\nA key works only while your company's subscription is active.\n\n## Rate limits and quota\n\nLimits are per company. All of your company's keys share them.\n\n| Limit | Default |\n|---|---|\n| Requests per minute | 60 |\n| Units per calendar month (UTC) | 10,000 |\n\nEach request costs 1 unit, except a batch lookup, which costs 1 unit per item it sends, whatever each item's status. Every request the API answers counts, including ones that return `400` or `404`. Refused requests (`401`, `403`, `429`, `503`) don't, so a batch your month's remaining units can't cover costs nothing. A batch counts as one request toward the per-minute limit. Units a key used still count after you revoke it. Need higher limits? Contact us.\n\nA company can have 10 active keys. Revoked keys don't count toward them.\n\nResponses to accepted requests carry your company's remaining allowance (the `X-RateLimit-*` headers only when it has a per-minute limit, the `X-Usage-*` headers only when it has a monthly quota):\n\n| Header | Meaning |\n|---|---|\n| `X-RateLimit-Limit` / `X-RateLimit-Remaining` | Requests allowed this minute, and how many are left |\n| `X-RateLimit-Reset` | When the minute window resets (Unix seconds) |\n| `X-Usage-Limit` / `X-Usage-Remaining` | Units allowed this month, and how many are left |\n| `X-Usage-Reset` | When the month resets (Unix seconds) |\n\nOver either limit you get `429 Too Many Requests`. A per-minute `429` also has a `Retry-After` header in seconds.\n\n## Errors\n\nKey, subscription and limit errors (`401`, `403`, `429`, `503`) and the API's own parameter checks (`400`, e.g. an unknown set-aside code) return `{\"message\": \"...\"}`, with a `code` on some. A parameter of the wrong type (`page=abc`) and a `404` return a standard [problem details](https://www.rfc-editor.org/rfc/rfc9457) body (`title`, `status`, and for invalid parameters `errors`, keyed by parameter). Branch on the status code, not the body.\n\n| Status | Meaning |\n|---|---|\n| `400` | A parameter is missing or malformed. |\n| `401` | The `X-Api-Key` header is missing, or the key is invalid or revoked. |\n| `403` | The key's company has no active subscription (`\"code\": \"subscription_required\"`). |\n| `404` | Nothing matches, e.g. an unknown NIIN or CAGE code. |\n| `429` | Rate limit or monthly quota spent. See the headers above. |\n| `503` | We couldn't confirm your subscription just then. Retry after a moment. |\n\n## Paging\n\nList endpoints take `page` (from 1) and `pageSize`, and return one page with `totalCount`, `page` and `pageSize`. The rows are in `items`, except search, which calls them `results`. A page past the end comes back empty, so you can page until a response has no rows.\n\nAn NSN's record (`GET /api/v1/nsn/{niin}`) doesn't include its awards or solicitations: page through awards with `GET /api/v1/nsn/{niin}/awards`, and find solicitations with `GET /api/v1/solicitations?nsn=` and its 13-digit NSN.\n\n## Batch lookups\n\n`POST /api/v1/nsn/batch` looks up 1 to 25 items in one call. Each item has either an `nsn` (an NSN or NIIN) or a `partNumber`, optionally with the `cage` that makes it. Part numbers match on their letters and digits, so `MS 29513-2` finds `MS29513-2`.\n\n```bash\ncurl -X POST -H \"X-Api-Key: sk_live_...\" -H \"Content-Type: application/json\" \\\n  -d '{\"items\": [{\"nsn\": \"5310-00-088-5315\"}, {\"partNumber\": \"W3519-038\", \"cage\": \"92830\"}]}' \\\n  \"https://api.spartansystems.us/api/v1/nsn/batch\"\n```\n\nThe response has one result per item, in the order sent. Each result echoes the item as `query` and has a `status`: `found`, `not_found`, or `invalid` with a `message` saying why. Its `matches` are NSN records in the same shape as `GET /api/v1/nsn/{niin}`. A part number returns at most 10 matches, and `matchCount` says how many NSNs it matched in all. A batch returns at most 50 NSN records in all, keeping one for each item, so a part number late in a large batch can get fewer matches, with a `message` saying so; send it on its own to get up to 10.\n\n## Identifiers\n\n- **NIIN**: 9 digits, e.g. `012345678`. **NSN**: 13 digits, the 4-digit FSC followed by the NIIN, e.g. `5330-01-234-5678`. Endpoints take either, with or without dashes, and return them without dashes. The one exception is the `nsn` filter on `GET /api/v1/solicitations`, which needs the full 13-digit NSN.\n- **CAGE code**: 5 characters, e.g. `1CAY9`.\n\n## How fresh the data is\n\n| Data | Updated |\n|---|---|\n| DIBBS solicitations | Every 4 hours |\n| No-bid solicitations | Daily, 06:00 Pacific |\n| Awards, stock, forecasts and other DLA FOIA files | Nightly, as DLA publishes them. DLA's award files run months behind, so the last year of awards is still filling in. |\n| DIBBS awards, which bid recommendations count beside DLA's files | Nightly |\n| Search results | Rebuilt nightly |\n\n## Versioning\n\nEverything here is under `/api/v1`. Within v1 we only add things: new endpoints, new optional parameters and new response fields. Write your client to ignore fields it doesn't know. Removing or renaming a field, or changing what one means, would come as `/api/v2`, with v1 kept running while you move over.\n\nOne exception, on 2026-10-19 before any customer had used v1: every endpoint moved to the response shapes documented here (awards became paged; the NSN record, solicitations, no-bid solicitations and companies got their own trimmed models with ISO dates).\n",
     "version": "v1"
   },
   "servers": [
@@ -621,6 +621,15 @@
                           },
                           "partNumbers": [
                             {
+                              "partNumber": "W3519-038",
+                              "cageCode": "92830",
+                              "companyName": "BARNES GROUP INC. DBA ASSOCIATED SPRING DIV ASSOCIATED SPRING BRISTOL",
+                              "cageStatus": "A",
+                              "rncc": "5",
+                              "rnvc": 2,
+                              "dac": "5"
+                            },
+                            {
                               "partNumber": "A-7661-45",
                               "cageCode": "38151",
                               "companyName": "MARATHON ELECTRIC, LLC",
@@ -628,15 +637,6 @@
                               "rncc": "5",
                               "rnvc": 9,
                               "dac": "A"
-                            },
-                            {
-                              "partNumber": "90",
-                              "cageCode": "70472",
-                              "companyName": "BARNES GROUP INC",
-                              "cageStatus": "A",
-                              "rncc": "3",
-                              "rnvc": 2,
-                              "dac": "X"
                             }
                           ],
                           "approvedSources": [
@@ -923,64 +923,124 @@
                   "$ref": "#/components/schemas/PublicPriceHistory"
                 },
                 "example": {
-                  "niin": "012020004",
-                  "awardCount": 97,
-                  "firstAwardDate": "2002-06-14",
-                  "lastAwardDate": "2026-10-23",
-                  "granularity": "quarter",
+                  "niin": "000885315",
+                  "awardCount": 6,
+                  "firstAwardDate": "2006-10-15",
+                  "lastAwardDate": "2026-08-27",
+                  "granularity": "award",
                   "points": [
                     {
-                      "period": "2026-Q2",
-                      "start": "2026-04-01",
-                      "unitPrice": 3562,
-                      "minPrice": 3562.0,
-                      "maxPrice": 3562.0,
+                      "period": "2006-10-15",
+                      "start": "2006-10-15",
+                      "unitPrice": 3.75,
+                      "minPrice": 3.75,
+                      "maxPrice": 3.75,
                       "awardCount": 1,
-                      "cageCode": null,
-                      "contractNumber": null,
-                      "quantity": null
+                      "cageCode": "0RCD8",
+                      "contractNumber": "SPM5A707M0568",
+                      "quantity": 51
                     },
                     {
-                      "period": "2026-Q3",
-                      "start": "2026-07-01",
-                      "unitPrice": 3562,
-                      "minPrice": 3562.0,
-                      "maxPrice": 3562.0,
+                      "period": "2010-07-22",
+                      "start": "2010-07-22",
+                      "unitPrice": 6.59,
+                      "minPrice": 6.59,
+                      "maxPrice": 6.59,
                       "awardCount": 1,
-                      "cageCode": null,
-                      "contractNumber": null,
-                      "quantity": null
+                      "cageCode": "5FQP4",
+                      "contractNumber": "SPM5A810M2007",
+                      "quantity": 27
                     },
                     {
-                      "period": "2026-Q4",
-                      "start": "2026-10-01",
-                      "unitPrice": 3606,
-                      "minPrice": 3606.0,
-                      "maxPrice": 3606.0,
+                      "period": "2021-05-27",
+                      "start": "2021-05-27",
+                      "unitPrice": 9.92,
+                      "minPrice": 9.92,
+                      "maxPrice": 9.92,
                       "awardCount": 1,
-                      "cageCode": null,
-                      "contractNumber": null,
-                      "quantity": null
+                      "cageCode": "4LF36",
+                      "contractNumber": "SPE5EJ21V3692P00001",
+                      "quantity": 16
+                    },
+                    {
+                      "period": "2022-03-09",
+                      "start": "2022-03-09",
+                      "unitPrice": 13.75,
+                      "minPrice": 13.75,
+                      "maxPrice": 13.75,
+                      "awardCount": 1,
+                      "cageCode": "1Q8T8",
+                      "contractNumber": "SPE4A522P5250",
+                      "quantity": 21
+                    },
+                    {
+                      "period": "2023-02-10",
+                      "start": "2023-02-10",
+                      "unitPrice": 9.0,
+                      "minPrice": 9.0,
+                      "maxPrice": 9.0,
+                      "awardCount": 1,
+                      "cageCode": "4LF36",
+                      "contractNumber": "SPE4A623V8654",
+                      "quantity": 44
+                    },
+                    {
+                      "period": "2026-08-27",
+                      "start": "2026-08-27",
+                      "unitPrice": 6.94,
+                      "minPrice": 6.94,
+                      "maxPrice": 6.94,
+                      "awardCount": 1,
+                      "cageCode": "6PZL1",
+                      "contractNumber": "SPE4A626V224X",
+                      "quantity": 66
                     }
                   ],
                   "vendors": [
                     {
-                      "cageCode": "82366",
+                      "cageCode": "0RCD8",
                       "awardCount": 1,
-                      "averagePrice": 830.98,
-                      "lastPrice": 830.98,
-                      "totalQuantity": 12,
-                      "firstAwardDate": "2002-06-14",
-                      "lastAwardDate": "2002-06-14"
+                      "averagePrice": 3.75,
+                      "lastPrice": 3.75,
+                      "totalQuantity": 51,
+                      "firstAwardDate": "2006-10-15",
+                      "lastAwardDate": "2006-10-15"
                     },
                     {
-                      "cageCode": "0XDR8",
-                      "awardCount": 18,
-                      "averagePrice": 1016.5539,
-                      "lastPrice": 1335.17,
-                      "totalQuantity": 183,
-                      "firstAwardDate": "2002-06-17",
-                      "lastAwardDate": "2006-09-25"
+                      "cageCode": "5FQP4",
+                      "awardCount": 1,
+                      "averagePrice": 6.59,
+                      "lastPrice": 6.59,
+                      "totalQuantity": 27,
+                      "firstAwardDate": "2010-07-22",
+                      "lastAwardDate": "2010-07-22"
+                    },
+                    {
+                      "cageCode": "6PZL1",
+                      "awardCount": 1,
+                      "averagePrice": 6.94,
+                      "lastPrice": 6.94,
+                      "totalQuantity": 66,
+                      "firstAwardDate": "2026-08-27",
+                      "lastAwardDate": "2026-08-27"
+                    },
+                    {
+                      "cageCode": "4LF36",
+                      "awardCount": 2,
+                      "averagePrice": 9.46,
+                      "lastPrice": 9.0,
+                      "totalQuantity": 60,
+                      "firstAwardDate": "2021-05-27",
+                      "lastAwardDate": "2023-02-10"
+                    },
+                    {
+                      "cageCode": "1Q8T8",
+                      "awardCount": 1,
+                      "averagePrice": 13.75,
+                      "lastPrice": 13.75,
+                      "totalQuantity": 21,
+                      "firstAwardDate": "2022-03-09",
+                      "lastAwardDate": "2022-03-09"
                     }
                   ]
                 }
