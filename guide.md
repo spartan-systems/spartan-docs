@@ -81,7 +81,7 @@ Use the same `.mcp.json` as for Claude Code above, in the workspace root, or put
 | `list_no_bid_solicitations` | Solicitations DLA received no bids on |
 | `get_company` | The company behind a CAGE code |
 
-Each tool runs one of the endpoints in this reference and only reads. A tool call costs 1 unit, like the request it stands for, and counts against the same per-minute and monthly limits. Connecting and listing the tools cost nothing. Results are trimmed for an assistant: pages of at most 25 rows (50 awards), and the long lists in an NSN's record are cut to 10 with the full count. When a limit is spent, the tool answers with an error that says when to try again.
+Each tool runs one of the endpoints in this reference and only reads. A tool call costs 1 unit, like the request it stands for, and counts against the same per-minute and monthly limits. Connecting and listing the tools cost no units, but every request to the server, tool call or not, also counts toward a separate per-minute limit of the same size, answered with `429` and `Retry-After` when spent. Results are trimmed for an assistant: pages of at most 25 rows (50 awards), and the long lists in an NSN's record are cut to 10 with the full count. When a limit is spent, the tool answers with an error that says when to try again.
 
 A missing or invalid key gets `401`, and a key without an active subscription `403`, as on the rest of the API. Most assistants then show the server as failed or needing sign-in.
 
