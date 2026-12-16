@@ -72,7 +72,7 @@ curl -X POST -H "X-Api-Key: sk_live_..." -H "Content-Type: application/json" \
   "{{API_URL}}/api/v1/nsn/batch"
 ```
 
-The response has one result per item, in the order sent. Each result echoes the item as `query` and has a `status`: `found`, `not_found`, or `invalid` with a `message` saying why. Its `matches` are NSN records in the same shape as `GET /api/v1/nsn/{niin}`. A part number returns at most 10 matches, and `matchCount` says how many NSNs it matched in all.
+The response has one result per item, in the order sent. Each result echoes the item as `query` and has a `status`: `found`, `not_found`, or `invalid` with a `message` saying why. Its `matches` are NSN records in the same shape as `GET /api/v1/nsn/{niin}`. A part number returns at most 10 matches, and `matchCount` says how many NSNs it matched in all. A batch returns at most 50 NSN records in all, keeping one for each item, so a part number late in a large batch can get fewer matches, with a `message` saying so; send it on its own for the rest.
 
 ## Identifiers
 
