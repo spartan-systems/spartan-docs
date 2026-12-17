@@ -2,7 +2,7 @@
   "openapi": "3.0.1",
   "info": {
     "title": "Spartan API",
-    "description": "The Spartan API serves the same DLA procurement data as the Spartan app: NSNs and their part numbers, DLA award history, open DIBBS solicitations, no-bid solicitations and CAGE companies. It is a read-only JSON API over HTTPS.\n\n## Getting started\n\n1. **Get an API key.** Sign in to [Spartan](https://data.spartansystems.us), open **Settings → API Keys** and create a key. Keys are available on paid plans. The key is shown once, so copy it somewhere safe.\n2. **Send it in the `X-Api-Key` header** on every request.\n3. **Make a call:**\n\n```bash\ncurl -H \"X-Api-Key: sk_live_...\" \\\n  \"https://api.spartansystems.us/api/v1/search?q=o%20ring&pageSize=5\"\n```\n\nEvery endpoint is a `GET` and returns JSON with camelCase field names. Dates are ISO 8601 (`2026-05-14`), and fields DLA leaves blank are `null`.\n\n## Authentication\n\nEvery request needs your key in the `X-Api-Key` header. Keep it server-side: anyone holding it can spend your quota. If a key leaks, revoke or regenerate it under **Settings → API Keys**; the old key stops working at once.\n\nA key works only while your company's subscription is active.\n\nThe MCP server below also takes the key as `Authorization: Bearer`. The `/api/v1` endpoints take only `X-Api-Key`.\n\n## Use it from an AI assistant (MCP)\n\nThe API is also an [MCP](https://modelcontextprotocol.io) server, so an AI assistant such as Claude, Cursor or GitHub Copilot can look up NSNs, awards and solicitations for you while you work. It takes the same API key.\n\n- **Server URL:** `https://api.spartansystems.us/mcp` (Streamable HTTP)\n- **Key:** send it as `Authorization: Bearer sk_live_...`. `X-Api-Key` works too.\n\n### Claude Code\n\n```bash\nclaude mcp add --transport http spartan https://api.spartansystems.us/mcp \\\n  --header \"Authorization: Bearer sk_live_...\"\n```\n\nAdd `--scope user` to have it in every project. To share it through a repository's `.mcp.json` without committing the key, read the key from an environment variable:\n\n```json\n{\n  \"mcpServers\": {\n    \"spartan\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.spartansystems.us/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer ${SPARTAN_API_KEY}\" }\n    }\n  }\n}\n```\n\n### Claude (claude.ai and Claude Desktop)\n\nOpen **Settings → Connectors** and add a custom connector. Enter the server URL, choose **API key** as the sign-in method and **Authorization: Bearer** under **Send as**, and paste your key. On Team and Enterprise plans an owner adds the connector once, and everyone who connects to it uses that key and its quota.\n\n### Cursor\n\nIn `~/.cursor/mcp.json`, which keeps the key out of your projects. A project's `.cursor/mcp.json` works too, but don't commit it with the key in it.\n\n```json\n{\n  \"mcpServers\": {\n    \"spartan\": {\n      \"url\": \"https://api.spartansystems.us/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer sk_live_...\" }\n    }\n  }\n}\n```\n\n### VS Code (GitHub Copilot)\n\nUse the same `.mcp.json` as for Claude Code above, in the workspace root, or put the `spartan` entry in `~/.copilot/mcp-config.json` for every workspace. `${SPARTAN_API_KEY}` reads the environment variable. Older versions of VS Code read `.vscode/mcp.json` instead, whose top-level key is `servers` rather than `mcpServers`.\n\n### Tools\n\n| Tool | What it does |\n|---|---|\n| `search_nsns` | Finds NSNs by item name, NIIN, part number, FSC, CAGE code or manufacturer |\n| `get_nsn` | One item's record: codes, part numbers, approved sources, competition and stock |\n| `list_nsn_awards` | An item's DLA awards, newest first |\n| `list_solicitations` | DIBBS RFQ lines, open ones unless asked otherwise |\n| `list_no_bid_solicitations` | Solicitations DLA received no bids on |\n| `get_company` | The company behind a CAGE code |\n\nEach tool runs one of the endpoints in this reference and only reads. A tool call costs 1 unit, like the request it stands for, and counts against the same per-minute and monthly limits. Connecting and listing the tools cost no units, but every request to the server, tool call or not, also counts toward a separate per-minute limit of the same size, answered with `429` and `Retry-After` when spent. Results are trimmed for an assistant: pages of at most 25 rows (50 awards), and the long lists in an NSN's record are cut to 10 (DLA management records to 3), each with the full count. When a limit is spent, the tool answers with an error that says when to try again.\n\nA missing or invalid key gets `401`, and a key without an active subscription `403`, as on the rest of the API. Most assistants then show the server as failed or needing sign-in.\n\n## Rate limits and quota\n\nLimits are per company. All of your company's keys share them.\n\n| Limit | Default |\n|---|---|\n| Requests per minute | 60 |\n| Units per calendar month (UTC) | 10,000 |\n\nEach request costs 1 unit. Every request the API answers counts, including ones that return `400` or `404`. Refused requests (`401`, `403`, `429`, `503`) don't. Units a key used still count after you revoke it. Need higher limits? Contact us.\n\nA company can have 10 active keys. Revoked keys don't count toward them.\n\nResponses to accepted requests carry your company's remaining allowance (the `X-RateLimit-*` headers only when it has a per-minute limit, the `X-Usage-*` headers only when it has a monthly quota):\n\n| Header | Meaning |\n|---|---|\n| `X-RateLimit-Limit` / `X-RateLimit-Remaining` | Requests allowed this minute, and how many are left |\n| `X-RateLimit-Reset` | When the minute window resets (Unix seconds) |\n| `X-Usage-Limit` / `X-Usage-Remaining` | Units allowed this month, and how many are left |\n| `X-Usage-Reset` | When the month resets (Unix seconds) |\n\nOver either limit you get `429 Too Many Requests`. A per-minute `429` also has a `Retry-After` header in seconds.\n\n## Errors\n\nKey, subscription and limit errors (`401`, `403`, `429`, `503`) and the API's own parameter checks (`400`, e.g. an unknown set-aside code) return `{\"message\": \"...\"}`, with a `code` on some. A parameter of the wrong type (`page=abc`) and a `404` return a standard [problem details](https://www.rfc-editor.org/rfc/rfc9457) body (`title`, `status`, and for invalid parameters `errors`, keyed by parameter). Branch on the status code, not the body.\n\n| Status | Meaning |\n|---|---|\n| `400` | A parameter is missing or malformed. |\n| `401` | The key is missing, invalid or revoked. |\n| `403` | The key's company has no active subscription (`\"code\": \"subscription_required\"`). |\n| `404` | Nothing matches, e.g. an unknown NIIN or CAGE code. |\n| `429` | Rate limit or monthly quota spent. See the headers above. |\n| `503` | We couldn't confirm your subscription just then. Retry after a moment. |\n\n## Paging\n\nList endpoints take `page` (from 1) and `pageSize`, and return one page with `totalCount`, `page` and `pageSize`. The rows are in `items`, except search, which calls them `results`. A page past the end comes back empty, so you can page until a response has no rows.\n\nAn NSN's record (`GET /api/v1/nsn/{niin}`) doesn't include its awards or solicitations: page through awards with `GET /api/v1/nsn/{niin}/awards`, and find solicitations with `GET /api/v1/solicitations?nsn=` and its 13-digit NSN.\n\n## Identifiers\n\n- **NIIN**: 9 digits, e.g. `012345678`. **NSN**: 13 digits, the 4-digit FSC followed by the NIIN, e.g. `5330-01-234-5678`. Endpoints take either, with or without dashes, and return them without dashes. The one exception is the `nsn` filter on `GET /api/v1/solicitations`, which needs the full 13-digit NSN.\n- **CAGE code**: 5 characters, e.g. `1CAY9`.\n\n## How fresh the data is\n\n| Data | Updated |\n|---|---|\n| DIBBS solicitations | Every 4 hours |\n| No-bid solicitations | Daily, 06:00 Pacific |\n| Awards, stock, forecasts and other DLA FOIA files | Nightly, as DLA publishes them. DLA's award files run months behind, so the last year of awards is still filling in. |\n| Search results | Rebuilt nightly |\n\n## Versioning\n\nEverything here is under `/api/v1`. Within v1 we only add things: new endpoints, new optional parameters and new response fields. Write your client to ignore fields it doesn't know. Removing or renaming a field, or changing what one means, would come as `/api/v2`, with v1 kept running while you move over.\n\nOne exception, on 2026-10-19 before any customer had used v1: every endpoint moved to the response shapes documented here (awards became paged; the NSN record, solicitations, no-bid solicitations and companies got their own trimmed models with ISO dates).\n",
+    "description": "The Spartan API serves the same DLA procurement data as the Spartan app: NSNs and their part numbers, DLA award and price history, demand forecasts, bid price recommendations, open DIBBS solicitations, no-bid solicitations and CAGE companies. It is a read-only JSON API over HTTPS.\n\n## Getting started\n\n1. **Get an API key.** Sign in to [Spartan](https://data.spartansystems.us), open **Settings → API Keys** and create a key. Keys are available on paid plans. The key is shown once, so copy it somewhere safe.\n2. **Send it in the `X-Api-Key` header** on every request.\n3. **Make a call:**\n\n```bash\ncurl -H \"X-Api-Key: sk_live_...\" \\\n  \"https://api.spartansystems.us/api/v1/search?q=o%20ring&pageSize=5\"\n```\n\nEvery endpoint is a `GET` except the batch lookup (`POST /api/v1/nsn/batch`), and all of them return JSON with camelCase field names. Dates are ISO 8601 (`2026-05-14`), and fields DLA leaves blank are `null`.\n\n## Authentication\n\nEvery request needs your key in the `X-Api-Key` header. Keep it server-side: anyone holding it can spend your quota. If a key leaks, revoke or regenerate it under **Settings → API Keys**; the old key stops working at once.\n\nA key works only while your company's subscription is active.\n\nThe MCP server below also takes the key as `Authorization: Bearer`. The `/api/v1` endpoints take only `X-Api-Key`.\n\n## Use it from an AI assistant (MCP)\n\nThe API is also an [MCP](https://modelcontextprotocol.io) server, so an AI assistant such as Claude, Cursor or GitHub Copilot can look up NSNs, awards and solicitations for you while you work. It takes the same API key.\n\n- **Server URL:** `https://api.spartansystems.us/mcp` (Streamable HTTP)\n- **Key:** send it as `Authorization: Bearer sk_live_...`. `X-Api-Key` works too.\n\n### Claude Code\n\n```bash\nclaude mcp add --transport http spartan https://api.spartansystems.us/mcp \\\n  --header \"Authorization: Bearer sk_live_...\"\n```\n\nAdd `--scope user` to have it in every project. To share it through a repository's `.mcp.json` without committing the key, read the key from an environment variable:\n\n```json\n{\n  \"mcpServers\": {\n    \"spartan\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.spartansystems.us/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer ${SPARTAN_API_KEY}\" }\n    }\n  }\n}\n```\n\n### Claude (claude.ai and Claude Desktop)\n\nOpen **Settings → Connectors** and add a custom connector. Enter the server URL, choose **API key** as the sign-in method and **Authorization: Bearer** under **Send as**, and paste your key. On Team and Enterprise plans an owner adds the connector once, and everyone who connects to it uses that key and its quota.\n\n### Cursor\n\nIn `~/.cursor/mcp.json`, which keeps the key out of your projects. A project's `.cursor/mcp.json` works too, but don't commit it with the key in it.\n\n```json\n{\n  \"mcpServers\": {\n    \"spartan\": {\n      \"url\": \"https://api.spartansystems.us/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer sk_live_...\" }\n    }\n  }\n}\n```\n\n### VS Code (GitHub Copilot)\n\nUse the same `.mcp.json` as for Claude Code above, in the workspace root, or put the `spartan` entry in `~/.copilot/mcp-config.json` for every workspace. `${SPARTAN_API_KEY}` reads the environment variable. Older versions of VS Code read `.vscode/mcp.json` instead, whose top-level key is `servers` rather than `mcpServers`.\n\n### Tools\n\n| Tool | What it does |\n|---|---|\n| `search_nsns` | Finds NSNs by item name, NIIN, part number, FSC, CAGE code or manufacturer |\n| `get_nsn` | One item's record: codes, part numbers, approved sources, competition and stock |\n| `list_nsn_awards` | An item's DLA awards, newest first |\n| `list_solicitations` | DIBBS RFQ lines, open ones unless asked otherwise |\n| `list_no_bid_solicitations` | Solicitations DLA received no bids on |\n| `get_company` | The company behind a CAGE code |\n\nEach tool runs one of the endpoints in this reference and only reads. A tool call costs 1 unit, like the request it stands for, and counts against the same per-minute and monthly limits. Connecting and listing the tools cost no units, but every request to the server, tool call or not, also counts toward a separate per-minute limit of the same size, answered with `429` and `Retry-After` when spent. Results are trimmed for an assistant: pages of at most 25 rows (50 awards), and the long lists in an NSN's record are cut to 10 (DLA management records to 3), each with the full count. When a limit is spent, the tool answers with an error that says when to try again.\n\nA missing or invalid key gets `401`, and a key without an active subscription `403`, as on the rest of the API. Most assistants then show the server as failed or needing sign-in.\n\n## Rate limits and quota\n\nLimits are per company. All of your company's keys share them.\n\n| Limit | Default |\n|---|---|\n| Requests per minute | 60 |\n| Units per calendar month (UTC) | 10,000 |\n\nEach request costs 1 unit, except a batch lookup, which costs 1 unit per item it sends, whatever each item's status. Every request the API answers counts, including ones that return `400` or `404`. Refused requests (`401`, `403`, `429`, `503`) don't, so a batch your month's remaining units can't cover costs nothing. A batch counts as one request toward the per-minute limit. Units a key used still count after you revoke it. Need higher limits? Contact us.\n\nA company can have 10 active keys. Revoked keys don't count toward them.\n\nResponses to accepted requests carry your company's remaining allowance (the `X-RateLimit-*` headers only when it has a per-minute limit, the `X-Usage-*` headers only when it has a monthly quota):\n\n| Header | Meaning |\n|---|---|\n| `X-RateLimit-Limit` / `X-RateLimit-Remaining` | Requests allowed this minute, and how many are left |\n| `X-RateLimit-Reset` | When the minute window resets (Unix seconds) |\n| `X-Usage-Limit` / `X-Usage-Remaining` | Units allowed this month, and how many are left |\n| `X-Usage-Reset` | When the month resets (Unix seconds) |\n\nOver either limit you get `429 Too Many Requests`. A per-minute `429` also has a `Retry-After` header in seconds.\n\n## Errors\n\nKey, subscription and limit errors (`401`, `403`, `429`, `503`) and the API's own parameter checks (`400`, e.g. an unknown set-aside code) return `{\"message\": \"...\"}`, with a `code` on some. A parameter of the wrong type (`page=abc`) and a `404` return a standard [problem details](https://www.rfc-editor.org/rfc/rfc9457) body (`title`, `status`, and for invalid parameters `errors`, keyed by parameter). Branch on the status code, not the body.\n\n| Status | Meaning |\n|---|---|\n| `400` | A parameter is missing or malformed. |\n| `401` | The key is missing, invalid or revoked. |\n| `403` | The key's company has no active subscription (`\"code\": \"subscription_required\"`). |\n| `404` | Nothing matches, e.g. an unknown NIIN or CAGE code. |\n| `429` | Rate limit or monthly quota spent. See the headers above. |\n| `503` | We couldn't confirm your subscription just then. Retry after a moment. |\n\n## Paging\n\nList endpoints take `page` (from 1) and `pageSize`, and return one page with `totalCount`, `page` and `pageSize`. The rows are in `items`, except search, which calls them `results`. A page past the end comes back empty, so you can page until a response has no rows.\n\nAn NSN's record (`GET /api/v1/nsn/{niin}`) doesn't include its awards or solicitations: page through awards with `GET /api/v1/nsn/{niin}/awards`, and find solicitations with `GET /api/v1/solicitations?nsn=` and its 13-digit NSN.\n\n## Batch lookups\n\n`POST /api/v1/nsn/batch` looks up 1 to 25 items in one call. Each item has either an `nsn` (an NSN or NIIN) or a `partNumber`, optionally with the `cage` that makes it. Part numbers match on their letters and digits, so `MS 29513-2` finds `MS29513-2`.\n\n```bash\ncurl -X POST -H \"X-Api-Key: sk_live_...\" -H \"Content-Type: application/json\" \\\n  -d '{\"items\": [{\"nsn\": \"5310-00-088-5315\"}, {\"partNumber\": \"W3519-038\", \"cage\": \"92830\"}]}' \\\n  \"https://api.spartansystems.us/api/v1/nsn/batch\"\n```\n\nThe response has one result per item, in the order sent. Each result echoes the item as `query` and has a `status`: `found`, `not_found`, or `invalid` with a `message` saying why. Its `matches` are NSN records in the same shape as `GET /api/v1/nsn/{niin}`. A part number returns at most 10 matches, and `matchCount` says how many NSNs it matched in all. A batch returns at most 50 NSN records in all, keeping one for each item, so a part number late in a large batch can get fewer matches, with a `message` saying so; send it on its own to get up to 10.\n\n## Identifiers\n\n- **NIIN**: 9 digits, e.g. `012345678`. **NSN**: 13 digits, the 4-digit FSC followed by the NIIN, e.g. `5330-01-234-5678`. Endpoints take either, with or without dashes, and return them without dashes. The one exception is the `nsn` filter on `GET /api/v1/solicitations`, which needs the full 13-digit NSN.\n- **CAGE code**: 5 characters, e.g. `1CAY9`.\n\n## How fresh the data is\n\n| Data | Updated |\n|---|---|\n| DIBBS solicitations | Every 4 hours |\n| No-bid solicitations | Daily, 06:00 Pacific |\n| Awards, stock, forecasts and other DLA FOIA files | Nightly, as DLA publishes them. DLA's award files run months behind, so the last year of awards is still filling in. |\n| DIBBS awards, which bid recommendations count beside DLA's files | Nightly |\n| Search results | Rebuilt nightly |\n\n## Versioning\n\nEverything here is under `/api/v1`. Within v1 we only add things: new endpoints, new optional parameters and new response fields. Write your client to ignore fields it doesn't know. Removing or renaming a field, or changing what one means, would come as `/api/v2`, with v1 kept running while you move over.\n\nOne exception, on 2026-10-19 before any customer had used v1: every endpoint moved to the response shapes documented here (awards became paged; the NSN record, solicitations, no-bid solicitations and companies got their own trimmed models with ISO dates).\n",
     "version": "v1"
   },
   "servers": [
@@ -379,6 +379,898 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/nsn/batch": {
+      "post": {
+        "tags": [
+          "NSNs"
+        ],
+        "summary": "Look up NSNs in a batch",
+        "description": "Up to 25 NSNs or part numbers in one request. Each item costs one unit, whatever its result, and the request counts once against the per-minute limit. Each result holds its matches in the shape `GET /api/v1/nsn/{niin}` returns. A part number can match several NSNs; the first 10 are returned and `matchCount` counts them all. A batch returns at most 50 NSN records, so a part number late in a large batch may get fewer, with a `message` saying so.",
+        "operationId": "batchGetNsns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicNsnBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicNsnBatchResponse"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "query": {
+                        "nsn": "5310-00-088-5315",
+                        "partNumber": null,
+                        "cage": null
+                      },
+                      "status": "found",
+                      "message": null,
+                      "matches": [
+                        {
+                          "nsn": "5310000885315",
+                          "niin": "000885315",
+                          "fsc": "5310",
+                          "itemName": "WASHER,SPRING TENSION",
+                          "inc": 15938,
+                          "endItemName": null,
+                          "inFlis": true,
+                          "cancelledNiins": [
+                            "005755298",
+                            "006603069"
+                          ],
+                          "codes": {
+                            "sourceOfSupply": "SMS",
+                            "criticalityCode": "X",
+                            "demilCode": "A",
+                            "demilIntegrityCode": "1.0",
+                            "pmic": "U",
+                            "hmic": "N",
+                            "esdCode": null,
+                            "iuidIndicator": null,
+                            "fiig": "A022B0",
+                            "scheduleB": "7318210000",
+                            "niinAssignedDate": "1963-01-01"
+                          },
+                          "partNumbers": [
+                            {
+                              "partNumber": "A-7661-45",
+                              "cageCode": "38151",
+                              "companyName": "MARATHON ELECTRIC, LLC",
+                              "cageStatus": "H",
+                              "rncc": "5",
+                              "rnvc": 9,
+                              "dac": "A"
+                            },
+                            {
+                              "partNumber": "90",
+                              "cageCode": "70472",
+                              "companyName": "BARNES GROUP INC",
+                              "cageStatus": "A",
+                              "rncc": "3",
+                              "rnvc": 2,
+                              "dac": "X"
+                            }
+                          ],
+                          "approvedSources": [
+                            {
+                              "cageCode": "04927",
+                              "name": "AUTOMATION INDUSTRIES INC FLEXIBLE TUBING DIV",
+                              "status": "H",
+                              "acquisitionMethod": null,
+                              "unitPrice": null,
+                              "city": "LA MIRADA",
+                              "state": "CA"
+                            },
+                            {
+                              "cageCode": "70472",
+                              "name": "BARNES GROUP INC",
+                              "status": "A",
+                              "acquisitionMethod": null,
+                              "unitPrice": null,
+                              "city": "BRISTOL",
+                              "state": "CT"
+                            }
+                          ],
+                          "competition": {
+                            "level": "moderate",
+                            "awardeeCount": 5,
+                            "awardeesLast5Years": 3,
+                            "approvedSourceCount": 8
+                          },
+                          "management": [
+                            {
+                              "effectiveDate": "2026-10-01",
+                              "moe": "DF",
+                              "sourceOfSupply": "SMS",
+                              "unitOfIssue": "EA",
+                              "unitPrice": 17.66,
+                              "aac": "Z",
+                              "qup": "1",
+                              "ciic": "U",
+                              "shelfLifeCode": "0",
+                              "repairabilityCode": "N"
+                            },
+                            {
+                              "effectiveDate": "2026-10-01",
+                              "moe": "DN",
+                              "sourceOfSupply": "SMS",
+                              "unitOfIssue": "EA",
+                              "unitPrice": 17.66,
+                              "aac": "Z",
+                              "qup": "1",
+                              "ciic": "U",
+                              "shelfLifeCode": "0",
+                              "repairabilityCode": null
+                            }
+                          ],
+                          "stock": {
+                            "onHand": 82,
+                            "backordered": 0,
+                            "dueIn": 8,
+                            "reorderPoint": 7.1,
+                            "requisitioningObjective": 0,
+                            "status": "surplus",
+                            "unitOfIssue": null,
+                            "asOf": "2026-10-31"
+                          },
+                          "leadTime": null,
+                          "specialHandling": [],
+                          "weaponSystems": [
+                            {
+                              "code": "26F",
+                              "name": "AIRCRAFT, F-16",
+                              "service": null,
+                              "essentialityCode": null,
+                              "quantityPerEndItem": null
+                            },
+                            {
+                              "code": "43N",
+                              "name": "AIRCRAFT, HORNET F/A-18",
+                              "service": null,
+                              "essentialityCode": null,
+                              "quantityPerEndItem": null
+                            }
+                          ]
+                        }
+                      ],
+                      "matchCount": 1
+                    },
+                    {
+                      "query": {
+                        "nsn": null,
+                        "partNumber": "W3519-038",
+                        "cage": "92830"
+                      },
+                      "status": "found",
+                      "message": null,
+                      "matches": [
+                        {
+                          "nsn": "5310000885315",
+                          "niin": "000885315",
+                          "fsc": "5310",
+                          "itemName": "WASHER,SPRING TENSION",
+                          "inc": 15938,
+                          "endItemName": null,
+                          "inFlis": true,
+                          "cancelledNiins": [
+                            "005755298",
+                            "006603069"
+                          ],
+                          "codes": {
+                            "sourceOfSupply": "SMS",
+                            "criticalityCode": "X",
+                            "demilCode": "A",
+                            "demilIntegrityCode": "1.0",
+                            "pmic": "U",
+                            "hmic": "N",
+                            "esdCode": null,
+                            "iuidIndicator": null,
+                            "fiig": "A022B0",
+                            "scheduleB": "7318210000",
+                            "niinAssignedDate": "1963-01-01"
+                          },
+                          "partNumbers": [
+                            {
+                              "partNumber": "W3519-038",
+                              "cageCode": "92830",
+                              "companyName": "BARNES GROUP INC. DBA ASSOCIATED SPRING DIV ASSOCIATED SPRING BRISTOL",
+                              "cageStatus": "A",
+                              "rncc": "5",
+                              "rnvc": 2,
+                              "dac": "5"
+                            },
+                            {
+                              "partNumber": "A-7661-45",
+                              "cageCode": "38151",
+                              "companyName": "MARATHON ELECTRIC, LLC",
+                              "cageStatus": "H",
+                              "rncc": "5",
+                              "rnvc": 9,
+                              "dac": "A"
+                            }
+                          ],
+                          "approvedSources": [
+                            {
+                              "cageCode": "04927",
+                              "name": "AUTOMATION INDUSTRIES INC FLEXIBLE TUBING DIV",
+                              "status": "H",
+                              "acquisitionMethod": null,
+                              "unitPrice": null,
+                              "city": "LA MIRADA",
+                              "state": "CA"
+                            },
+                            {
+                              "cageCode": "70472",
+                              "name": "BARNES GROUP INC",
+                              "status": "A",
+                              "acquisitionMethod": null,
+                              "unitPrice": null,
+                              "city": "BRISTOL",
+                              "state": "CT"
+                            }
+                          ],
+                          "competition": {
+                            "level": "moderate",
+                            "awardeeCount": 5,
+                            "awardeesLast5Years": 3,
+                            "approvedSourceCount": 8
+                          },
+                          "management": [
+                            {
+                              "effectiveDate": "2026-10-01",
+                              "moe": "DF",
+                              "sourceOfSupply": "SMS",
+                              "unitOfIssue": "EA",
+                              "unitPrice": 17.66,
+                              "aac": "Z",
+                              "qup": "1",
+                              "ciic": "U",
+                              "shelfLifeCode": "0",
+                              "repairabilityCode": "N"
+                            },
+                            {
+                              "effectiveDate": "2026-10-01",
+                              "moe": "DN",
+                              "sourceOfSupply": "SMS",
+                              "unitOfIssue": "EA",
+                              "unitPrice": 17.66,
+                              "aac": "Z",
+                              "qup": "1",
+                              "ciic": "U",
+                              "shelfLifeCode": "0",
+                              "repairabilityCode": null
+                            }
+                          ],
+                          "stock": {
+                            "onHand": 82,
+                            "backordered": 0,
+                            "dueIn": 8,
+                            "reorderPoint": 7.1,
+                            "requisitioningObjective": 0,
+                            "status": "surplus",
+                            "unitOfIssue": null,
+                            "asOf": "2026-10-31"
+                          },
+                          "leadTime": null,
+                          "specialHandling": [],
+                          "weaponSystems": [
+                            {
+                              "code": "26F",
+                              "name": "AIRCRAFT, F-16",
+                              "service": null,
+                              "essentialityCode": null,
+                              "quantityPerEndItem": null
+                            },
+                            {
+                              "code": "43N",
+                              "name": "AIRCRAFT, HORNET F/A-18",
+                              "service": null,
+                              "essentialityCode": null,
+                              "quantityPerEndItem": null
+                            }
+                          ]
+                        }
+                      ],
+                      "matchCount": 1
+                    },
+                    {
+                      "query": {
+                        "nsn": "999999999",
+                        "partNumber": null,
+                        "cage": null
+                      },
+                      "status": "not_found",
+                      "message": null,
+                      "matches": [],
+                      "matchCount": 0
+                    },
+                    {
+                      "query": {
+                        "nsn": "000885315",
+                        "partNumber": "90",
+                        "cage": null
+                      },
+                      "status": "invalid",
+                      "message": "Send nsn or partNumber, not both.",
+                      "matches": [],
+                      "matchCount": 0
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/nsn/{niin}/forecast": {
+      "get": {
+        "tags": [
+          "Pricing and demand"
+        ],
+        "summary": "Get an NSN's demand forecast",
+        "description": "DLA's forecast demand for the item by month, from its monthly forecast file, for the next 24 months by default.",
+        "operationId": "getNsnForecast",
+        "parameters": [
+          {
+            "name": "niin",
+            "in": "path",
+            "description": "A NIIN or a 13-digit NSN, with or without dashes.",
+            "required": true,
+            "style": "simple",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "months",
+            "in": "query",
+            "description": "Months from the current one, 1 to 60.",
+            "style": "form",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicForecast"
+                },
+                "example": {
+                  "niin": "000885315",
+                  "firstMonth": "2026-12",
+                  "lastMonth": "2028-11",
+                  "totalQuantity": 27,
+                  "months": [
+                    {
+                      "month": "2027-10",
+                      "quantity": 9
+                    },
+                    {
+                      "month": "2028-10",
+                      "quantity": 18
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/nsn/{niin}/price-history": {
+      "get": {
+        "tags": [
+          "Pricing and demand"
+        ],
+        "summary": "Get an NSN's price history",
+        "description": "Unit prices DLA has paid for the item over time, from its contract history, with a summary per awardee. Each award is in its own unit of issue; `GET /api/v1/nsn/{niin}/awards` lists them one by one.",
+        "operationId": "getNsnPriceHistory",
+        "parameters": [
+          {
+            "name": "niin",
+            "in": "path",
+            "description": "A NIIN or a 13-digit NSN, with or without dashes.",
+            "required": true,
+            "style": "simple",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPriceHistory"
+                },
+                "example": {
+                  "niin": "000885315",
+                  "awardCount": 6,
+                  "firstAwardDate": "2006-10-15",
+                  "lastAwardDate": "2026-08-27",
+                  "granularity": "award",
+                  "points": [
+                    {
+                      "period": "2006-10-15",
+                      "start": "2006-10-15",
+                      "unitPrice": 3.75,
+                      "minPrice": 3.75,
+                      "maxPrice": 3.75,
+                      "awardCount": 1,
+                      "cageCode": "0RCD8",
+                      "contractNumber": "SPM5A707M0568",
+                      "quantity": 51
+                    },
+                    {
+                      "period": "2010-07-22",
+                      "start": "2010-07-22",
+                      "unitPrice": 6.59,
+                      "minPrice": 6.59,
+                      "maxPrice": 6.59,
+                      "awardCount": 1,
+                      "cageCode": "5FQP4",
+                      "contractNumber": "SPM5A810M2007",
+                      "quantity": 27
+                    },
+                    {
+                      "period": "2021-05-27",
+                      "start": "2021-05-27",
+                      "unitPrice": 9.92,
+                      "minPrice": 9.92,
+                      "maxPrice": 9.92,
+                      "awardCount": 1,
+                      "cageCode": "4LF36",
+                      "contractNumber": "SPE5EJ21V3692P00001",
+                      "quantity": 16
+                    },
+                    {
+                      "period": "2022-03-09",
+                      "start": "2022-03-09",
+                      "unitPrice": 13.75,
+                      "minPrice": 13.75,
+                      "maxPrice": 13.75,
+                      "awardCount": 1,
+                      "cageCode": "1Q8T8",
+                      "contractNumber": "SPE4A522P5250",
+                      "quantity": 21
+                    },
+                    {
+                      "period": "2023-02-10",
+                      "start": "2023-02-10",
+                      "unitPrice": 9.0,
+                      "minPrice": 9.0,
+                      "maxPrice": 9.0,
+                      "awardCount": 1,
+                      "cageCode": "4LF36",
+                      "contractNumber": "SPE4A623V8654",
+                      "quantity": 44
+                    },
+                    {
+                      "period": "2026-08-27",
+                      "start": "2026-08-27",
+                      "unitPrice": 6.94,
+                      "minPrice": 6.94,
+                      "maxPrice": 6.94,
+                      "awardCount": 1,
+                      "cageCode": "6PZL1",
+                      "contractNumber": "SPE4A626V224X",
+                      "quantity": 66
+                    }
+                  ],
+                  "vendors": [
+                    {
+                      "cageCode": "0RCD8",
+                      "awardCount": 1,
+                      "averagePrice": 3.75,
+                      "lastPrice": 3.75,
+                      "totalQuantity": 51,
+                      "firstAwardDate": "2006-10-15",
+                      "lastAwardDate": "2006-10-15"
+                    },
+                    {
+                      "cageCode": "5FQP4",
+                      "awardCount": 1,
+                      "averagePrice": 6.59,
+                      "lastPrice": 6.59,
+                      "totalQuantity": 27,
+                      "firstAwardDate": "2010-07-22",
+                      "lastAwardDate": "2010-07-22"
+                    },
+                    {
+                      "cageCode": "6PZL1",
+                      "awardCount": 1,
+                      "averagePrice": 6.94,
+                      "lastPrice": 6.94,
+                      "totalQuantity": 66,
+                      "firstAwardDate": "2026-08-27",
+                      "lastAwardDate": "2026-08-27"
+                    },
+                    {
+                      "cageCode": "4LF36",
+                      "awardCount": 2,
+                      "averagePrice": 9.46,
+                      "lastPrice": 9.0,
+                      "totalQuantity": 60,
+                      "firstAwardDate": "2021-05-27",
+                      "lastAwardDate": "2023-02-10"
+                    },
+                    {
+                      "cageCode": "1Q8T8",
+                      "awardCount": 1,
+                      "averagePrice": 13.75,
+                      "lastPrice": 13.75,
+                      "totalQuantity": 21,
+                      "firstAwardDate": "2022-03-09",
+                      "lastAwardDate": "2022-03-09"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/nsn/{niin}/bid-recommendation": {
+      "get": {
+        "tags": [
+          "Pricing and demand"
+        ],
+        "summary": "Get a bid price recommendation",
+        "description": "The price to bid on the item, as the NSN page shows it: the next winning price forecast from past awards in the catalog unit of issue, escalated to the delivery date, with a likely range and the chance of winning across prices. Items bought at one standing contract or catalog price get that price instead. An estimate, not a guarantee.",
+        "operationId": "getNsnBidRecommendation",
+        "parameters": [
+          {
+            "name": "niin",
+            "in": "path",
+            "description": "A NIIN or a 13-digit NSN, with or without dashes.",
+            "required": true,
+            "style": "simple",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deliveryDate",
+            "in": "query",
+            "description": "The date the price is for (YYYY-MM-DD); past prices are escalated to it. Default a year from today.",
+            "style": "form",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "targetWinProbability",
+            "in": "query",
+            "description": "Chance of winning to price for, 0.01 to 0.99. Without it the recommendation is the forecast winning price.",
+            "style": "form",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBidRecommendation"
+                },
+                "example": {
+                  "niin": "012023962",
+                  "hasData": true,
+                  "pricingRegime": "competitive",
+                  "unit": "CA",
+                  "catalogUnit": "CA",
+                  "recommendedPrice": 37.55,
+                  "recommendedRange": {
+                    "low": 33.94,
+                    "mid": 37.55,
+                    "high": 41.55
+                  },
+                  "forecastWinningPrice": 37.55,
+                  "winProbability": null,
+                  "targetWinProbability": null,
+                  "winProbabilityCurve": [
+                    {
+                      "price": 25.81,
+                      "winProbability": 0.994
+                    },
+                    {
+                      "price": 26.91,
+                      "winProbability": 0.987
+                    },
+                    {
+                      "price": 28.01,
+                      "winProbability": 0.975
+                    },
+                    {
+                      "price": 29.12,
+                      "winProbability": 0.955
+                    },
+                    {
+                      "price": 30.22,
+                      "winProbability": 0.926
+                    },
+                    {
+                      "price": 31.32,
+                      "winProbability": 0.887
+                    },
+                    {
+                      "price": 32.43,
+                      "winProbability": 0.836
+                    },
+                    {
+                      "price": 33.53,
+                      "winProbability": 0.775
+                    },
+                    {
+                      "price": 34.63,
+                      "winProbability": 0.705
+                    },
+                    {
+                      "price": 35.74,
+                      "winProbability": 0.629
+                    },
+                    {
+                      "price": 36.84,
+                      "winProbability": 0.55
+                    },
+                    {
+                      "price": 37.94,
+                      "winProbability": 0.472
+                    },
+                    {
+                      "price": 39.05,
+                      "winProbability": 0.397
+                    },
+                    {
+                      "price": 40.15,
+                      "winProbability": 0.328
+                    },
+                    {
+                      "price": 41.26,
+                      "winProbability": 0.265
+                    },
+                    {
+                      "price": 42.36,
+                      "winProbability": 0.211
+                    },
+                    {
+                      "price": 43.46,
+                      "winProbability": 0.165
+                    },
+                    {
+                      "price": 44.57,
+                      "winProbability": 0.127
+                    },
+                    {
+                      "price": 45.67,
+                      "winProbability": 0.096
+                    },
+                    {
+                      "price": 46.77,
+                      "winProbability": 0.072
+                    },
+                    {
+                      "price": 47.88,
+                      "winProbability": 0.053
+                    }
+                  ],
+                  "escalationRate": 0.0296,
+                  "escalationYears": 1.04,
+                  "reasonablenessCeiling": 47.88,
+                  "governmentFairPrice": null,
+                  "standingPrice": null,
+                  "lastAward": {
+                    "price": 36.43,
+                    "date": "2026-12-03"
+                  },
+                  "observedPrices": {
+                    "min": 36.43,
+                    "max": 36.43,
+                    "firstAwardDate": "2026-11-23",
+                    "lastAwardDate": "2026-12-03"
+                  },
+                  "awardCount": 3,
+                  "otherUnitAwards": [
+                    {
+                      "unit": "OZ",
+                      "awardCount": 166
+                    }
+                  ],
+                  "uniqueVendors": 3,
+                  "competitionLevel": "low",
+                  "methodologyVersion": "3.1.0",
+                  "disclaimer": "AI-generated estimate based on historical government award data. It is not a guarantee that a bid at this price will be accepted or win the award."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
@@ -1180,6 +2072,132 @@
         },
         "additionalProperties": false
       },
+      "PublicBidRecommendation": {
+        "type": "object",
+        "properties": {
+          "niin": {
+            "type": "string",
+            "description": "9 digits, zero-padded.",
+            "nullable": true
+          },
+          "hasData": {
+            "type": "boolean",
+            "description": "False when the item has no priced award to work from; the prices are then null."
+          },
+          "pricingRegime": {
+            "type": "string",
+            "description": "`competitive` when the item is bid low-price-wins, `standing_price` when recent awards all carry one contract or catalog price (see `standingPrice`), `none` without data.",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "description": "Every price here is per this unit, e.g. `EA` or `PG`.",
+            "nullable": true
+          },
+          "catalogUnit": {
+            "type": "string",
+            "description": "The catalog unit of issue, which RFQs use. Differs from `unit` only when no priced award is in it.",
+            "nullable": true
+          },
+          "recommendedPrice": {
+            "type": "number",
+            "description": "The price to bid: the forecast next winning price, or the price for `targetWinProbability` when sent.",
+            "format": "double",
+            "nullable": true
+          },
+          "recommendedRange": {
+            "$ref": "#/components/schemas/PublicPriceBand"
+          },
+          "forecastWinningPrice": {
+            "type": "number",
+            "description": "The next winning price, escalated from past awards to the delivery date.",
+            "format": "double",
+            "nullable": true
+          },
+          "winProbability": {
+            "type": "number",
+            "description": "Chance of winning at `recommendedPrice`, 0 to 1. Only when `targetWinProbability` was sent; it can be lower than asked when the reasonableness ceiling caps the price.",
+            "format": "double",
+            "nullable": true
+          },
+          "targetWinProbability": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "winProbabilityCurve": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicWinProbabilityPoint"
+            },
+            "description": "Win probability across the plausible prices. Empty for a standing price.",
+            "nullable": true
+          },
+          "escalationRate": {
+            "type": "number",
+            "description": "Annual price escalation used, e.g. 0.03 for 3%.",
+            "format": "double"
+          },
+          "escalationYears": {
+            "type": "number",
+            "description": "Years from the newest award to the delivery date, the span the prices were escalated over.",
+            "format": "double"
+          },
+          "reasonablenessCeiling": {
+            "type": "number",
+            "description": "Highest price likely to be found fair and reasonable; bids above it are given no chance.",
+            "format": "double",
+            "nullable": true
+          },
+          "governmentFairPrice": {
+            "type": "number",
+            "description": "DLA's own fair price for the item, when it has one.",
+            "format": "double",
+            "nullable": true
+          },
+          "standingPrice": {
+            "$ref": "#/components/schemas/PublicStandingPrice"
+          },
+          "lastAward": {
+            "$ref": "#/components/schemas/PublicLastAward"
+          },
+          "observedPrices": {
+            "$ref": "#/components/schemas/PublicObservedPrices"
+          },
+          "awardCount": {
+            "type": "integer",
+            "description": "Priced awards in `unit` the figures come from.",
+            "format": "int32"
+          },
+          "otherUnitAwards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicUnitAwardCount"
+            },
+            "description": "Priced awards in other units, left out of every figure.",
+            "nullable": true
+          },
+          "uniqueVendors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "competitionLevel": {
+            "type": "string",
+            "description": "From the companies behind these awards, on the scale of `competition.level` on the NSN: `sole_source` means one past winner. `none` without data.",
+            "nullable": true
+          },
+          "methodologyVersion": {
+            "type": "string",
+            "description": "Changes when the model does.",
+            "nullable": true
+          },
+          "disclaimer": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PublicCompany": {
         "type": "object",
         "properties": {
@@ -1245,6 +2263,71 @@
           "approvedSourceCount": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicForecast": {
+        "type": "object",
+        "properties": {
+          "niin": {
+            "type": "string",
+            "description": "9 digits, zero-padded.",
+            "nullable": true
+          },
+          "firstMonth": {
+            "type": "string",
+            "description": "First month of the window, `YYYY-MM`: the current month.",
+            "nullable": true
+          },
+          "lastMonth": {
+            "type": "string",
+            "description": "Last month of the window, `YYYY-MM`.",
+            "nullable": true
+          },
+          "totalQuantity": {
+            "type": "integer",
+            "description": "Sum of `months`, in the item's unit of issue.",
+            "format": "int32"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicForecastMonth"
+            },
+            "description": "The months in the window that DLA's forecast lists, oldest first. DLA lists only some months, often one a year; a month it leaves out has no forecast.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicForecastMonth": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "description": "`YYYY-MM`.",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Forecast demand for the month, in the item's unit of issue.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicLastAward": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -1513,6 +2596,87 @@
         },
         "additionalProperties": false
       },
+      "PublicNsnBatchItem": {
+        "type": "object",
+        "properties": {
+          "nsn": {
+            "type": "string",
+            "description": "A NIIN or a 13-digit NSN, with or without dashes.",
+            "nullable": true
+          },
+          "partNumber": {
+            "type": "string",
+            "description": "A manufacturer part number. Spaces and punctuation are ignored, so `MS 29513-2` finds `MS29513-2`.",
+            "nullable": true
+          },
+          "cage": {
+            "type": "string",
+            "description": "With `partNumber` only: the manufacturer's CAGE code.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicNsnBatchRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicNsnBatchItem"
+            },
+            "description": "1 to 25 lookups, each an `nsn` or a `partNumber`.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicNsnBatchResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicNsnBatchResult"
+            },
+            "description": "One per item, in the order sent.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicNsnBatchResult": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "$ref": "#/components/schemas/PublicNsnBatchItem"
+          },
+          "status": {
+            "type": "string",
+            "description": "`found`, `not_found` or `invalid`.",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "description": "Why the item is `invalid`, or why a part number has fewer `matches` than it could.",
+            "nullable": true
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicNsn"
+            },
+            "description": "The matching NSNs, each as `GET /api/v1/nsn/{niin}` returns it: one for an NSN, up to 10 for a part number. A batch returns at most 50 records in all.",
+            "nullable": true
+          },
+          "matchCount": {
+            "type": "integer",
+            "description": "Every NSN the item matched, including any past the 10 returned.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "PublicNsnCodes": {
         "type": "object",
         "properties": {
@@ -1570,6 +2734,30 @@
         },
         "additionalProperties": false
       },
+      "PublicObservedPrices": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number",
+            "format": "double"
+          },
+          "max": {
+            "type": "number",
+            "format": "double"
+          },
+          "firstAwardDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "lastAwardDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PublicPartNumber": {
         "type": "object",
         "properties": {
@@ -1603,6 +2791,147 @@
           "dac": {
             "type": "string",
             "description": "Document Availability Code.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicPriceBand": {
+        "type": "object",
+        "properties": {
+          "low": {
+            "type": "number",
+            "format": "double"
+          },
+          "mid": {
+            "type": "number",
+            "format": "double"
+          },
+          "high": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicPriceHistory": {
+        "type": "object",
+        "properties": {
+          "niin": {
+            "type": "string",
+            "description": "9 digits, zero-padded.",
+            "nullable": true
+          },
+          "awardCount": {
+            "type": "integer",
+            "description": "Awards in DLA's contract history for the item.",
+            "format": "int32"
+          },
+          "firstAwardDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "lastAwardDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "granularity": {
+            "type": "string",
+            "description": "`award` when each point is one award (60 awards or fewer). Otherwise `month`, `quarter` or `year`, whichever keeps the series to 120 points, and each point is its period's median.",
+            "nullable": true
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPricePoint"
+            },
+            "description": "Oldest first. Periods with no awards are left out.",
+            "nullable": true
+          },
+          "vendors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicVendorPrice"
+            },
+            "description": "Each company that has won the item, lowest average price first.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicPricePoint": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "The award date `YYYY-MM-DD`, or the period: `YYYY-MM`, `YYYY-Qn` or `YYYY`.",
+            "nullable": true
+          },
+          "start": {
+            "type": "string",
+            "description": "First day of the period, for plotting.",
+            "format": "date",
+            "nullable": true
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "The award's unit price, or the median unit price of the period's awards.",
+            "format": "double"
+          },
+          "minPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "awardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cageCode": {
+            "type": "string",
+            "description": "The awardee, when the point is one award.",
+            "nullable": true
+          },
+          "contractNumber": {
+            "type": "string",
+            "description": "Set only when the point is one award.",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Set only when the point is one award.",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicPriceStep": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "firstSeen": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "lastSeen": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "changePercent": {
+            "type": "number",
+            "description": "Change from the previous step, in percent; null for the first step shown.",
+            "format": "double",
             "nullable": true
           }
         },
@@ -1835,6 +3164,35 @@
         },
         "additionalProperties": false
       },
+      "PublicStandingPrice": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "since": {
+            "type": "string",
+            "description": "Date of the first award at this price in the current run.",
+            "format": "date",
+            "nullable": true
+          },
+          "awardCount": {
+            "type": "integer",
+            "description": "Consecutive newest awards at this price.",
+            "format": "int32"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPriceStep"
+            },
+            "description": "The most recent price changes, oldest first.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PublicStock": {
         "type": "object",
         "properties": {
@@ -1874,6 +3232,57 @@
         },
         "additionalProperties": false
       },
+      "PublicUnitAwardCount": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "awardCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicVendorPrice": {
+        "type": "object",
+        "properties": {
+          "cageCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "awardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averagePrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "lastPrice": {
+            "type": "number",
+            "description": "Unit price of the company's newest award.",
+            "format": "double"
+          },
+          "totalQuantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "firstAwardDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "lastAwardDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "PublicWeaponSystem": {
         "type": "object",
         "properties": {
@@ -1901,6 +3310,21 @@
           }
         },
         "additionalProperties": false
+      },
+      "PublicWinProbabilityPoint": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "winProbability": {
+            "type": "number",
+            "description": "0 to 1.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -1924,7 +3348,11 @@
     },
     {
       "name": "NSNs",
-      "description": "One item's full record and its DLA award history."
+      "description": "One item's full record and its DLA award history, or up to 25 items in one call."
+    },
+    {
+      "name": "Pricing and demand",
+      "description": "An item's price history, demand forecast and bid price recommendation."
     },
     {
       "name": "Solicitations",

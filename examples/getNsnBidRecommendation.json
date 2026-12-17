@@ -1,0 +1,128 @@
+{
+  "niin": "012023962",
+  "hasData": true,
+  "pricingRegime": "competitive",
+  "unit": "CA",
+  "catalogUnit": "CA",
+  "recommendedPrice": 37.55,
+  "recommendedRange": {
+    "low": 33.94,
+    "mid": 37.55,
+    "high": 41.55
+  },
+  "forecastWinningPrice": 37.55,
+  "winProbability": null,
+  "targetWinProbability": null,
+  "winProbabilityCurve": [
+    {
+      "price": 25.81,
+      "winProbability": 0.994
+    },
+    {
+      "price": 26.91,
+      "winProbability": 0.987
+    },
+    {
+      "price": 28.01,
+      "winProbability": 0.975
+    },
+    {
+      "price": 29.12,
+      "winProbability": 0.955
+    },
+    {
+      "price": 30.22,
+      "winProbability": 0.926
+    },
+    {
+      "price": 31.32,
+      "winProbability": 0.887
+    },
+    {
+      "price": 32.43,
+      "winProbability": 0.836
+    },
+    {
+      "price": 33.53,
+      "winProbability": 0.775
+    },
+    {
+      "price": 34.63,
+      "winProbability": 0.705
+    },
+    {
+      "price": 35.74,
+      "winProbability": 0.629
+    },
+    {
+      "price": 36.84,
+      "winProbability": 0.55
+    },
+    {
+      "price": 37.94,
+      "winProbability": 0.472
+    },
+    {
+      "price": 39.05,
+      "winProbability": 0.397
+    },
+    {
+      "price": 40.15,
+      "winProbability": 0.328
+    },
+    {
+      "price": 41.26,
+      "winProbability": 0.265
+    },
+    {
+      "price": 42.36,
+      "winProbability": 0.211
+    },
+    {
+      "price": 43.46,
+      "winProbability": 0.165
+    },
+    {
+      "price": 44.57,
+      "winProbability": 0.127
+    },
+    {
+      "price": 45.67,
+      "winProbability": 0.096
+    },
+    {
+      "price": 46.77,
+      "winProbability": 0.072
+    },
+    {
+      "price": 47.88,
+      "winProbability": 0.053
+    }
+  ],
+  "escalationRate": 0.0296,
+  "escalationYears": 1.04,
+  "reasonablenessCeiling": 47.88,
+  "governmentFairPrice": null,
+  "standingPrice": null,
+  "lastAward": {
+    "price": 36.43,
+    "date": "2026-12-03"
+  },
+  "observedPrices": {
+    "min": 36.43,
+    "max": 36.43,
+    "firstAwardDate": "2026-11-23",
+    "lastAwardDate": "2026-12-03"
+  },
+  "awardCount": 3,
+  "otherUnitAwards": [
+    {
+      "unit": "OZ",
+      "awardCount": 166
+    }
+  ],
+  "uniqueVendors": 3,
+  "competitionLevel": "low",
+  "methodologyVersion": "3.1.0",
+  "disclaimer": "AI-generated estimate based on historical government award data. It is not a guarantee that a bid at this price will be accepted or win the award."
+}
