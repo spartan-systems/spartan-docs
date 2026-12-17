@@ -19,6 +19,74 @@ Every request needs your key in the `X-Api-Key` header. Keep it server-side: any
 
 A key works only while your company's subscription is active.
 
+The MCP server below also takes the key as `Authorization: Bearer`. The `/api/v1` endpoints take only `X-Api-Key`.
+
+## Use it from an AI assistant (MCP)
+
+The API is also an [MCP](https://modelcontextprotocol.io) server, so an AI assistant such as Claude, Cursor or GitHub Copilot can look up NSNs, awards and solicitations for you while you work. It takes the same API key.
+
+- **Server URL:** `{{API_URL}}/mcp` (Streamable HTTP)
+- **Key:** send it as `Authorization: Bearer sk_live_...`. `X-Api-Key` works too.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http spartan {{API_URL}}/mcp \
+  --header "Authorization: Bearer sk_live_..."
+```
+
+Add `--scope user` to have it in every project. To share it through a repository's `.mcp.json` without committing the key, read the key from an environment variable:
+
+```json
+{
+  "mcpServers": {
+    "spartan": {
+      "type": "http",
+      "url": "{{API_URL}}/mcp",
+      "headers": { "Authorization": "Bearer ${SPARTAN_API_KEY}" }
+    }
+  }
+}
+```
+
+### Claude (claude.ai and Claude Desktop)
+
+Open **Settings → Connectors** and add a custom connector. Enter the server URL, choose **API key** as the sign-in method and **Authorization: Bearer** under **Send as**, and paste your key. On Team and Enterprise plans an owner adds the connector once, and everyone who connects to it uses that key and its quota.
+
+### Cursor
+
+In `~/.cursor/mcp.json`, which keeps the key out of your projects. A project's `.cursor/mcp.json` works too, but don't commit it with the key in it.
+
+```json
+{
+  "mcpServers": {
+    "spartan": {
+      "url": "{{API_URL}}/mcp",
+      "headers": { "Authorization": "Bearer sk_live_..." }
+    }
+  }
+}
+```
+
+### VS Code (GitHub Copilot)
+
+Use the same `.mcp.json` as for Claude Code above, in the workspace root, or put the `spartan` entry in `~/.copilot/mcp-config.json` for every workspace. `${SPARTAN_API_KEY}` reads the environment variable. Older versions of VS Code read `.vscode/mcp.json` instead, whose top-level key is `servers` rather than `mcpServers`.
+
+### Tools
+
+| Tool | What it does |
+|---|---|
+| `search_nsns` | Finds NSNs by item name, NIIN, part number, FSC, CAGE code or manufacturer |
+| `get_nsn` | One item's record: codes, part numbers, approved sources, competition and stock |
+| `list_nsn_awards` | An item's DLA awards, newest first |
+| `list_solicitations` | DIBBS RFQ lines, open ones unless asked otherwise |
+| `list_no_bid_solicitations` | Solicitations DLA received no bids on |
+| `get_company` | The company behind a CAGE code |
+
+Each tool runs one of the endpoints in this reference and only reads. A tool call costs 1 unit, like the request it stands for, and counts against the same per-minute and monthly limits. Connecting and listing the tools cost no units, but every request to the server, tool call or not, also counts toward a separate per-minute limit of the same size, answered with `429` and `Retry-After` when spent. Results are trimmed for an assistant: pages of at most 25 rows (50 awards), and the long lists in an NSN's record are cut to 10 (DLA management records to 3), each with the full count. When a limit is spent, the tool answers with an error that says when to try again.
+
+A missing or invalid key gets `401`, and a key without an active subscription `403`, as on the rest of the API. Most assistants then show the server as failed or needing sign-in.
+
 ## Rate limits and quota
 
 Limits are per company. All of your company's keys share them.
@@ -50,7 +118,7 @@ Key, subscription and limit errors (`401`, `403`, `429`, `503`) and the API's ow
 | Status | Meaning |
 |---|---|
 | `400` | A parameter is missing or malformed. |
-| `401` | The `X-Api-Key` header is missing, or the key is invalid or revoked. |
+| `401` | The key is missing, invalid or revoked. |
 | `403` | The key's company has no active subscription (`"code": "subscription_required"`). |
 | `404` | Nothing matches, e.g. an unknown NIIN or CAGE code. |
 | `429` | Rate limit or monthly quota spent. See the headers above. |
