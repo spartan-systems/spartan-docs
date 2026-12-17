@@ -1,0 +1,122 @@
+{
+  "niin": "000885315",
+  "awardCount": 6,
+  "firstAwardDate": "2006-10-15",
+  "lastAwardDate": "2026-08-27",
+  "granularity": "award",
+  "points": [
+    {
+      "period": "2006-10-15",
+      "start": "2006-10-15",
+      "unitPrice": 3.75,
+      "minPrice": 3.75,
+      "maxPrice": 3.75,
+      "awardCount": 1,
+      "cageCode": "0RCD8",
+      "contractNumber": "SPM5A707M0568",
+      "quantity": 51
+    },
+    {
+      "period": "2010-07-22",
+      "start": "2010-07-22",
+      "unitPrice": 6.59,
+      "minPrice": 6.59,
+      "maxPrice": 6.59,
+      "awardCount": 1,
+      "cageCode": "5FQP4",
+      "contractNumber": "SPM5A810M2007",
+      "quantity": 27
+    },
+    {
+      "period": "2021-05-27",
+      "start": "2021-05-27",
+      "unitPrice": 9.92,
+      "minPrice": 9.92,
+      "maxPrice": 9.92,
+      "awardCount": 1,
+      "cageCode": "4LF36",
+      "contractNumber": "SPE5EJ21V3692P00001",
+      "quantity": 16
+    },
+    {
+      "period": "2022-03-09",
+      "start": "2022-03-09",
+      "unitPrice": 13.75,
+      "minPrice": 13.75,
+      "maxPrice": 13.75,
+      "awardCount": 1,
+      "cageCode": "1Q8T8",
+      "contractNumber": "SPE4A522P5250",
+      "quantity": 21
+    },
+    {
+      "period": "2023-02-10",
+      "start": "2023-02-10",
+      "unitPrice": 9.0,
+      "minPrice": 9.0,
+      "maxPrice": 9.0,
+      "awardCount": 1,
+      "cageCode": "4LF36",
+      "contractNumber": "SPE4A623V8654",
+      "quantity": 44
+    },
+    {
+      "period": "2026-08-27",
+      "start": "2026-08-27",
+      "unitPrice": 6.94,
+      "minPrice": 6.94,
+      "maxPrice": 6.94,
+      "awardCount": 1,
+      "cageCode": "6PZL1",
+      "contractNumber": "SPE4A626V224X",
+      "quantity": 66
+    }
+  ],
+  "vendors": [
+    {
+      "cageCode": "0RCD8",
+      "awardCount": 1,
+      "averagePrice": 3.75,
+      "lastPrice": 3.75,
+      "totalQuantity": 51,
+      "firstAwardDate": "2006-10-15",
+      "lastAwardDate": "2006-10-15"
+    },
+    {
+      "cageCode": "5FQP4",
+      "awardCount": 1,
+      "averagePrice": 6.59,
+      "lastPrice": 6.59,
+      "totalQuantity": 27,
+      "firstAwardDate": "2010-07-22",
+      "lastAwardDate": "2010-07-22"
+    },
+    {
+      "cageCode": "6PZL1",
+      "awardCount": 1,
+      "averagePrice": 6.94,
+      "lastPrice": 6.94,
+      "totalQuantity": 66,
+      "firstAwardDate": "2026-08-27",
+      "lastAwardDate": "2026-08-27"
+    },
+    {
+      "cageCode": "4LF36",
+      "awardCount": 2,
+      "averagePrice": 9.46,
+      "lastPrice": 9.0,
+      "totalQuantity": 60,
+      "firstAwardDate": "2021-05-27",
+      "lastAwardDate": "2023-02-10"
+    },
+    {
+      "cageCode": "1Q8T8",
+      "awardCount": 1,
+      "averagePrice": 13.75,
+      "lastPrice": 13.75,
+      "totalQuantity": 21,
+      "firstAwardDate": "2022-03-09",
+      "lastAwardDate": "2022-03-09"
+    }
+  ]
+}

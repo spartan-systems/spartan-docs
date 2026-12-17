@@ -1,0 +1,16 @@
+{
+  "niin": "000885315",
+  "firstMonth": "2026-12",
+  "lastMonth": "2028-11",
+  "totalQuantity": 27,
+  "months": [
+    {
+      "month": "2027-10",
+      "quantity": 9
+    },
+    {
+      "month": "2028-10",
+      "quantity": 18
+    }
+  ]
+}
