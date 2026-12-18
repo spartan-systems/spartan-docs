@@ -3218,6 +3218,12 @@
           },
           "status": {
             "type": "string",
+            "description": "On hand against the reorder point only: `critical`, `low`, `adequate` or `surplus`. It ignores backorders, so prefer `stockStatus`.",
+            "nullable": true
+          },
+          "stockStatus": {
+            "type": "string",
+            "description": "The status the Spartan app shows. `backordered`: DLA has units on backorder. `low_stock`: on hand is below the reorder point. `adequate`: units on hand and neither of those. `unknown`: none of these, or no stock in DLA's newest files.",
             "nullable": true
           },
           "unitOfIssue": {
