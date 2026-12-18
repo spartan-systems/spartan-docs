@@ -77,7 +77,7 @@ Use the same `.mcp.json` as for Claude Code above, in the workspace root, or put
 | Tool | What it does |
 |---|---|
 | `search_nsns` | Finds NSNs by item name, NIIN, part number, FSC, CAGE code or manufacturer |
-| `get_nsn` | One item's record: codes, part numbers, approved sources, competition and stock |
+| `get_nsn` | One item's record: codes, part numbers, listed sources, competition and stock |
 | `list_nsn_awards` | An item's DLA awards, newest first |
 | `list_solicitations` | DIBBS RFQ lines, open ones unless asked otherwise |
 | `list_no_bid_solicitations` | Solicitations DLA received no bids on |
