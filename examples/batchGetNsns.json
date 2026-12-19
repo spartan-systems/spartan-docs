@@ -56,17 +56,17 @@
           ],
           "approvedSources": [
             {
-              "cageCode": "04927",
-              "name": "AUTOMATION INDUSTRIES INC FLEXIBLE TUBING DIV",
-              "status": "H",
-              "acquisitionMethod": null,
-              "unitPrice": null,
-              "city": "LA MIRADA",
-              "state": "CA"
-            },
-            {
               "cageCode": "70472",
               "name": "BARNES GROUP INC",
+              "status": "A",
+              "acquisitionMethod": null,
+              "unitPrice": null,
+              "city": "BRISTOL",
+              "state": "CT"
+            },
+            {
+              "cageCode": "92830",
+              "name": "BARNES GROUP INC. DBA ASSOCIATED SPRING DIV ASSOCIATED SPRING BRISTOL",
               "status": "A",
               "acquisitionMethod": null,
               "unitPrice": null,
@@ -78,7 +78,7 @@
             "level": "moderate",
             "awardeeCount": 5,
             "awardeesLast5Years": 3,
-            "approvedSourceCount": 8
+            "approvedSourceCount": 4
           },
           "management": [
             {
@@ -113,8 +113,9 @@
             "reorderPoint": 7.1,
             "requisitioningObjective": 0,
             "status": "surplus",
+            "stockStatus": "adequate",
             "unitOfIssue": null,
-            "asOf": "2026-10-31"
+            "asOf": "2026-11-30"
           },
           "leadTime": null,
           "specialHandling": [],
@@ -123,14 +124,14 @@
               "code": "26F",
               "name": "AIRCRAFT, F-16",
               "service": null,
-              "essentialityCode": null,
+              "essentialityCode": "7",
               "quantityPerEndItem": null
             },
             {
               "code": "43N",
               "name": "AIRCRAFT, HORNET F/A-18",
               "service": null,
-              "essentialityCode": null,
+              "essentialityCode": "1",
               "quantityPerEndItem": null
             }
           ]
@@ -194,17 +195,17 @@
           ],
           "approvedSources": [
             {
-              "cageCode": "04927",
-              "name": "AUTOMATION INDUSTRIES INC FLEXIBLE TUBING DIV",
-              "status": "H",
-              "acquisitionMethod": null,
-              "unitPrice": null,
-              "city": "LA MIRADA",
-              "state": "CA"
-            },
-            {
               "cageCode": "70472",
               "name": "BARNES GROUP INC",
+              "status": "A",
+              "acquisitionMethod": null,
+              "unitPrice": null,
+              "city": "BRISTOL",
+              "state": "CT"
+            },
+            {
+              "cageCode": "92830",
+              "name": "BARNES GROUP INC. DBA ASSOCIATED SPRING DIV ASSOCIATED SPRING BRISTOL",
               "status": "A",
               "acquisitionMethod": null,
               "unitPrice": null,
@@ -216,7 +217,7 @@
             "level": "moderate",
             "awardeeCount": 5,
             "awardeesLast5Years": 3,
-            "approvedSourceCount": 8
+            "approvedSourceCount": 4
           },
           "management": [
             {
@@ -251,8 +252,9 @@
             "reorderPoint": 7.1,
             "requisitioningObjective": 0,
             "status": "surplus",
+            "stockStatus": "adequate",
             "unitOfIssue": null,
-            "asOf": "2026-10-31"
+            "asOf": "2026-11-30"
           },
           "leadTime": null,
           "specialHandling": [],
@@ -261,14 +263,14 @@
               "code": "26F",
               "name": "AIRCRAFT, F-16",
               "service": null,
-              "essentialityCode": null,
+              "essentialityCode": "7",
               "quantityPerEndItem": null
             },
             {
               "code": "43N",
               "name": "AIRCRAFT, HORNET F/A-18",
               "service": null,
-              "essentialityCode": null,
+              "essentialityCode": "1",
               "quantityPerEndItem": null
             }
           ]

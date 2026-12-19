@@ -77,7 +77,7 @@ Use the same `.mcp.json` as for Claude Code above, in the workspace root, or put
 | Tool | What it does |
 |---|---|
 | `search_nsns` | Finds NSNs by item name, NIIN, part number, FSC, CAGE code or manufacturer |
-| `get_nsn` | One item's record: codes, part numbers, approved sources, competition and stock |
+| `get_nsn` | One item's record: codes, part numbers, listed sources, competition and stock |
 | `list_nsn_awards` | An item's DLA awards, newest first |
 | `list_solicitations` | DIBBS RFQ lines, open ones unless asked otherwise |
 | `list_no_bid_solicitations` | Solicitations DLA received no bids on |
@@ -161,4 +161,7 @@ The response has one result per item, in the order sent. Each result echoes the 
 
 Everything here is under `/api/v1`. Within v1 we only add things: new endpoints, new optional parameters and new response fields. Write your client to ignore fields it doesn't know. Removing or renaming a field, or changing what one means, would come as `/api/v2`, with v1 kept running while you move over.
 
-One exception, on 2026-10-19 before any customer had used v1: every endpoint moved to the response shapes documented here (awards became paged; the NSN record, solicitations, no-bid solicitations and companies got their own trimmed models with ISO dates).
+Two exceptions:
+
+- On 2026-10-19, before any customer had used v1, every endpoint moved to the response shapes documented here (awards became paged; the NSN record, solicitations, no-bid solicitations and companies got their own trimmed models with ISO dates).
+- On 2026-12-18 two values were corrected, with the field names kept. `approvedSources` and `approvedSourceCount` had included every CAGE code with a part number on the item. They now hold only active companies whose own part number identifies it. `standing_price` had covered any run of awards at one price. It now means orders under a long-term contract.
