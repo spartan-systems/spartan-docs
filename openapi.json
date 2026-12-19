@@ -1069,7 +1069,7 @@
           "Pricing and demand"
         ],
         "summary": "Get a bid price recommendation",
-        "description": "The price to bid on the item, as the NSN page shows it: the next winning price forecast from past awards in the catalog unit of issue, escalated to the delivery date, with a likely range and the chance of winning across prices. Items bought at one standing contract or catalog price get that price instead. An estimate, not a guarantee.",
+        "description": "The price to bid on the item, as the NSN page shows it: the next winning price forecast from past awards in the catalog unit of issue, escalated to the delivery date, with a likely range and the chance of winning across prices. Items ordered under a long-term contract at one price get that price instead. An estimate, not a guarantee.",
         "operationId": "getNsnBidRecommendation",
         "parameters": [
           {
